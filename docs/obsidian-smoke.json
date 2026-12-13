@@ -1,5 +1,5 @@
 {
-  "obsidianDir": "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian/obsidian-1.15.1-arm64",
+  "obsidianDir": "<repo>/.cache/obsidian/obsidian-1.15.1-arm64",
   "pass": true,
   "appVersion": "1.15.1",
   "enable": {
@@ -75,14 +75,14 @@
     "about:blank"
   ],
   "consoleErrorsSample": [
-    "2026-12-13 04:37:09 Loaded main app package /home/ubuntu/workspace/product/highlights-hub/.cache/obsidian/obsidian-1.15.1-arm64/resources/obsidian.asar",
-    "Ignored: Error: ENOENT: no such file or directory, open '/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/home/.config/obsidian/hhsmoke0000000001.json'"
+    "2026-12-13 04:41:44 Loaded main app package <repo>/.cache/obsidian/obsidian-1.15.1-arm64/resources/obsidian.asar",
+    "Ignored: Error: ENOENT: no such file or directory, open '<repo>/.cache/obsidian-smoke/home/.config/obsidian/hhsmoke0000000001.json'"
   ],
   "screenshots": [
-    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/1-after-enable.png",
-    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/2-import-report.png",
-    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/3-note.png",
-    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/3b-note-reading.png",
-    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/4-settings.png"
+    "<repo>/.cache/obsidian-smoke/1-after-enable.png",
+    "<repo>/.cache/obsidian-smoke/2-import-report.png",
+    "<repo>/.cache/obsidian-smoke/3-note.png",
+    "<repo>/.cache/obsidian-smoke/3b-note-reading.png",
+    "<repo>/.cache/obsidian-smoke/4-settings.png"
   ]
 }
