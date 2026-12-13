@@ -115,7 +115,7 @@ Anything you write outside the managed block is kept.
 
 How re-import works:
 
-- Each highlight has a stable hash (FNV-1a 64 over the normalised title, author, text and location anchor), stored in a hidden `<!-- hh:... -->` marker. A re-import appends only highlights whose marker is not already in the note, just before the end marker.
+- Each highlight has a stable hash (FNV-1a 64 over the normalised title, author, text and location anchor), stored in a hidden `hh:...` marker. A re-import appends only highlights whose marker is not already in the note, just before the end marker.
 - **The block is never re-sorted.** New highlights go at the end, even if they come earlier in the book.
 - You can edit, reorder or delete entries, and write anything outside the block. A deleted highlight comes back on the next re-import unless you keep its marker line. A highlight you move out of the block together with its marker is not added again.
 - **Duplicates across formats:** there is no fuzzy matching. Within one book, a highlight is skipped when its normalised text exactly matches one already present from a *different* location system, for example a Kindle PDF page number and a My Clippings location. The first one seen is kept. Identical text at two places in the same system is kept twice.
@@ -123,7 +123,11 @@ How re-import works:
 - **KOReader:** the anchor is the chapter (page numbers change with font size), plus an occurrence index when the same text is highlighted twice in one chapter, so Lua and JSON exports of the same highlight still match.
 - **Author:** a single "Last, First" is shown as "First Last" (`author`); the exported form is kept in `author_raw`. Hashes treat both forms as the same.
 - Two different books that would get the same file name get "Name (2).md". The `hh-book` marker records which book a note belongs to.
-- In Obsidian's Live Preview the marker comments show as dimmed text; reading view hides them.
+- **Marker syntax.** Markers are comments in one of two forms, and both are read the same way:
+  - the Obsidian plugin writes Obsidian comments (`%% highlights-hub:start %%`, `%% hh:... %%`), which Obsidian hides in Reading view and Live Preview;
+  - the web converter writes HTML comments (`<!-- highlights-hub:start -->`, as in the example above), because its notes may be opened in other Markdown apps, which would print `%%` lines as text.
+  - A note keeps the form it already has: if the plugin re-syncs a note made by the web converter (or by plugin 0.x), it adds new markers as HTML comments. One file never mixes both forms. To switch a note to `%%` markers, replace every `<!-- ` / ` -->` pair on the marker lines with `%% ` / ` %%`.
+  - `%%` inside highlight text is written as `%&#37;` so that it cannot open an Obsidian comment.
 
 ### Dates
 

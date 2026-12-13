@@ -70,5 +70,5 @@ TypeScript
 - [x] Kindle PDF marked BETA in the settings tab, the import report, the web page and the README, with a "send us a failing file" note and no contact details.
 - [x] Privacy statement in README, settings tab and web page.
 - [ ] Real sample files (Kindle PDF, current Kindle app HTML, KoboReader.sqlite, KOReader sidecars, non-English clippings) before calling those parsers verified.
-- [ ] Decide marker style: HTML comments are visible (dimmed) in Live Preview. Obsidian `%%...%%` comments would hide them but render as text in other Markdown apps (web converter output).
+- [x] Marker style decided (2026-12-13): the plugin writes `%%...%%` (hidden in Live Preview, screenshot `docs/screenshots/live-preview-markers-hidden.png`); the web converter writes HTML comments; both are read; a note keeps its existing syntax.
 - [ ] README GIF (plan day 11 asked for one; two static screenshots are included).

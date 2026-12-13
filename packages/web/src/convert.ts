@@ -93,7 +93,7 @@ export function renderNotes(books: BookHighlights[], settings: RenderSettings = 
     let name = base;
     for (let n = 2; used.has(name.toLowerCase()) && used.get(name.toLowerCase()) !== key; n++) name = base.replace(/\.md$/, ` (${n}).md`);
     used.set(name.toLowerCase(), key);
-    notes.push({ fileName: name, content: mergeNote(undefined, bh).content, book: bh });
+    notes.push({ fileName: name, content: mergeNote(undefined, bh, { markerSyntax: "html" }).content, book: bh });
   }
   return notes;
 }
