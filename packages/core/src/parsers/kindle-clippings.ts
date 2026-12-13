@@ -23,10 +23,10 @@ import { expandRange, overlaps, parseRange, type Range } from "../util/range.js"
 
 type Kind = "highlight" | "note" | "bookmark" | "unknown";
 
-const BOOKMARK_WORDS = /(bookmark|marcador|lesezeichen|signet|segnalibro|ブックマーク|书签|書籤|bladwijzer|закладка)/i;
-const HIGHLIGHT_WORDS = /(highlight|clip\b|subrayado|markierung|surlignement|evidenziazione|destaque|ハイライト|标注|標註|markering|выделение)/i;
-const NOTE_WORDS = /(\bnote\b|\bnota\b|notiz|メモ|笔记|筆記|notitie|заметка)/i;
-const LOCATION_RE =
+export const BOOKMARK_WORDS = /(bookmark|marcador|lesezeichen|signet|segnalibro|ブックマーク|书签|書籤|bladwijzer|закладка)/i;
+export const HIGHLIGHT_WORDS = /(highlight|clip\b|subrayado|markierung|surlignement|evidenziazione|destaque|ハイライト|标注|標註|markering|выделение)/i;
+export const NOTE_WORDS = /(\bnote\b|\bnota\b|notiz|メモ|笔记|筆記|notitie|заметка)/i;
+export const LOCATION_RE =
   /(?:location|loc\.|posici[oó]n|ubicaci[oó]n|position|emplacement|posizione|posi[cç][aã]o|positie|位置\s*no\.|位置|место)\s*#?\s*(\d+(?:\s*[-–]\s*\d+)?)/i;
 const PAGE_AFTER_RE = /(?:\bpages?|\bp[áa]gina|\bseite|\bpag\.|\bстраница)\s+([0-9ivxlcdm]+(?:\s*[-–]\s*[0-9ivxlcdm]+)?)(?![\w])/i;
 const PAGE_BEFORE_RE = /([0-9ivxlcdm]+(?:-[0-9ivxlcdm]+)?)\s*(?:ページ|页|頁)/i;
