@@ -1,0 +1,77 @@
+-- we can read Lua syntax here!
+-- /mnt/onboard/Books/Shelley, Mary/Frankenstein.epub
+return {
+    ["annotations"] = {
+        [1] = {
+            ["chapter"] = "Letter 1",
+            ["color"] = "yellow",
+            ["datetime"] = "2024-08-03 21:14:05",
+            ["datetime_updated"] = "2024-08-03 21:15:40",
+            ["drawer"] = "lighten",
+            ["note"] = "Walton's ambition mirrors Victor's.",
+            ["page"] = "/body/DocFragment[3]/body/p[4]/text().0",
+            ["pageno"] = 12,
+            ["pos0"] = "/body/DocFragment[3]/body/p[4]/text().0",
+            ["pos1"] = "/body/DocFragment[3]/body/p[4]/text().154",
+            ["text"] = "I shall satiate my ardent curiosity with the sight of a part of the world never before visited",
+        },
+        [2] = {
+            ["chapter"] = "Letter 2",
+            ["datetime"] = "2024-08-04 08:01:00",
+            ["page"] = "/body/DocFragment[4]/body/p[1]/text().0",
+            ["pageno"] = 18,
+            ["text"] = "in Letter 2",
+        },
+        [3] = {
+            ["chapter"] = "Chapter 5",
+            ["color"] = "blue",
+            ["datetime"] = "2024-08-10 22:40:12",
+            ["drawer"] = "underscore",
+            ["page"] = "/body/DocFragment[9]/body/p[1]/text().0",
+            ["pageno"] = 57,
+            ["pos0"] = "/body/DocFragment[9]/body/p[1]/text().0",
+            ["pos1"] = "/body/DocFragment[9]/body/p[1]/text().83",
+            ["text"] = "It was on a dreary night of November that I beheld the accomplishment of my toils.",
+        },
+        [4] = {
+            ["chapter"] = "Chapter 5",
+            ["color"] = "red",
+            ["datetime"] = "2024-08-10 22:44:31",
+            ["drawer"] = "lighten",
+            ["page"] = "/body/DocFragment[9]/body/p[2]/text().0",
+            ["pageno"] = 58,
+            ["pos0"] = "/body/DocFragment[9]/body/p[2]/text().0",
+            ["pos1"] = "/body/DocFragment[9]/body/p[3]/text().51",
+            ["text"] = "\"How can I describe my emotions at this catastrophe\" \226\128\148 he asked.\
+Second paragraph of the same highlight.",
+        },
+    },
+    ["config_version"] = 20240330,
+    ["doc_pages"] = 312,
+    ["doc_path"] = "/mnt/onboard/Books/Shelley, Mary/Frankenstein.epub",
+    ["doc_props"] = {
+        ["authors"] = "Mary Wollstonecraft Shelley",
+        ["description"] = [[Frankenstein; or, The Modern Prometheus is an 1818 novel.]],
+        ["identifiers"] = "uuid:3a7e1c55-0000-4000-8000-000000000084",
+        ["keywords"] = "Science fiction\
+Horror tales",
+        ["language"] = "en",
+        ["series"] = "",
+        ["title"] = "Frankenstein; Or, The Modern Prometheus",
+    },
+    ["highlight_drawer"] = "lighten",
+    ["partial_md5_checksum"] = "8b4c6f1f2b6d9c5b0a3e1f2d4c6b8a90",
+    ["percent_finished"] = 0.1923,
+    ["stats"] = {
+        ["authors"] = "Mary Wollstonecraft Shelley",
+        ["highlights"] = 3,
+        ["language"] = "en",
+        ["notes"] = 1,
+        ["pages"] = 312,
+        ["title"] = "Frankenstein; Or, The Modern Prometheus",
+    },
+    ["summary"] = {
+        ["modified"] = "2024-08-10",
+        ["status"] = "reading",
+    },
+}

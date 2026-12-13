@@ -6,3 +6,5 @@ export * from "./hash.js";
 export { parseLooseDate } from "./util/dates.js";
 export { parseKindleClippings, splitTitleAuthor } from "./parsers/kindle-clippings.js";
 export { parseKindleHtml } from "./parsers/kindle-html.js";
+export { parseKOReaderJson, parseKOReaderLua } from "./parsers/koreader.js";
+export { parseLuaData, luaArray, type LuaTable, type LuaValue } from "./util/lua.js";
