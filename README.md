@@ -124,8 +124,8 @@ How re-import works:
 - **Author:** a single "Last, First" is shown as "First Last" (`author`); the exported form is kept in `author_raw`. Hashes treat both forms as the same.
 - Two different books that would get the same file name get "Name (2).md". The `hh-book` marker records which book a note belongs to.
 - **Marker syntax.** Markers are comments in one of two forms, and both are read the same way:
-  - the Obsidian plugin writes Obsidian comments (`%% highlights-hub:start %%`, `%% hh:... %%`);
-  - the web converter writes HTML comments (`<!-- highlights-hub:start -->`, as in the example above), because its notes may be opened in other Markdown apps, which would print `%%` lines as text.
+  - both the Obsidian plugin and the web converter write HTML comments (`<!-- highlights-hub:start -->`, as in the example above). Obsidian hides them in Reading view and shows them dimmed while editing; other Markdown apps hide them too.
+  - the plugin also reads Obsidian comments (`%% highlights-hub:start %%`, `%% hh:... %%`) as equivalent, for notes converted by hand.
   - A note keeps the form it already has: if the plugin re-syncs a note made by the web converter (or by plugin 0.x), it adds new markers as HTML comments. One file never mixes both forms. To switch a note to `%%` markers, replace every `<!-- ` / ` -->` pair on the marker lines with `%% ` / ` %%`.
   - In Obsidian both forms look the same: Reading view hides them; Live Preview and Source mode show them as dimmed lines (Obsidian shows comments in Editing view).
   - `%%` inside highlight text is written as `%&#37;` so that it cannot open an Obsidian comment.

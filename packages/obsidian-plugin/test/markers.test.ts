@@ -9,7 +9,7 @@ import { appWithFixtures, trapNetwork } from "./helpers";
 import type { App as ObsidianApp } from "obsidian";
 
 /**
- * Marker syntax in the plugin: new notes get Obsidian %% comments; notes that already use HTML-comment markers (older plugin versions, or
+ * Marker syntax in the plugin: new notes get HTML comments; notes that already use %% markers (pre-release builds or hand conversion), or HTML markers (
  * the web converter) keep them. No file ever ends up with both.
  */
 
@@ -44,12 +44,12 @@ beforeEach(() => {
 afterEach(() => net.restore());
 
 describe("plugin marker syntax", () => {
-  it("writes %% markers for every new note (all fixtures), and re-sync is a no-op", async () => {
+  it("writes HTML markers for every new note (all fixtures), and re-sync is a no-op", async () => {
     const app = await appWithFixtures();
     const p = await loadPlugin(app);
     const r = (await p.importFolder(app.vault.getFolderByPath("Exports") as never))!;
     expect(r.created.length).toBeGreaterThan(10);
-    for (const n of notes(app)) expect([n, syntaxOf(app.vault.text(n)!)]).toEqual([n, "obsidian"]);
+    for (const n of notes(app)) expect([n, syntaxOf(app.vault.text(n)!)]).toEqual([n, "html"]);
     const again = (await p.resync())!;
     expect(again.added).toBe(0);
     expect(again.updated).toEqual([]);
@@ -78,15 +78,16 @@ describe("plugin marker syntax", () => {
     expect((await p.resync())!.added).toBe(0);
   });
 
-  it("mixed library: HTML notes stay HTML, %% notes stay %%, new books get %%", async () => {
+  it("mixed library: HTML notes stay HTML, %% notes stay %%, new books get HTML", async () => {
     const app = new App();
     const settings = DEFAULT_SETTINGS;
     // Old library made with HTML markers (pre-1.0 plugin output is identical to the web converter's).
     const oldSrc = clip("Emma", "Austen, Jane", 10, "Emma one.") + clip("Persuasion", "Austen, Jane", 10, "Persuasion one.");
     const web = await convert([{ name: "old.txt", bytes: enc(oldSrc) }], noRuntime);
     for (const n of web.notes) await app.vault.seed(`Highlights/${n.fileName}`, n.content);
-    // One book already imported by this plugin version.
-    await importSources(asApp(app), settings, [{ name: "a.txt", bytes: enc(clip("Middlemarch", "Eliot, George", 10, "Middlemarch one.")) }], obsidianRuntime);
+    // One book whose note uses %% markers (e.g. a pre-release plugin build or a hand conversion).
+    const mm = await convert([{ name: "mm.txt", bytes: enc(clip("Middlemarch", "Eliot, George", 10, "Middlemarch one.")) }], noRuntime);
+    for (const n of mm.notes) await app.vault.seed(`Highlights/${n.fileName}`, n.content.replace(/<!-- (.*?) -->/g, "%% $1 %%"));
     expect(syntaxOf(app.vault.text("Highlights/Emma - Jane Austen.md")!)).toBe("html");
     expect(syntaxOf(app.vault.text("Highlights/Middlemarch - George Eliot.md")!)).toBe("obsidian");
 
@@ -105,7 +106,7 @@ describe("plugin marker syntax", () => {
       "Highlights/Emma - Jane Austen.md": "html",
       "Highlights/Persuasion - Jane Austen.md": "html",
       "Highlights/Middlemarch - George Eliot.md": "obsidian",
-      "Highlights/Dracula - Bram Stoker.md": "obsidian",
+      "Highlights/Dracula - Bram Stoker.md": "html",
     };
     for (const [path, syntax] of Object.entries(expected)) {
       const t = app.vault.text(path)!;
