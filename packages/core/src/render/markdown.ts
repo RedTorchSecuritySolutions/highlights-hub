@@ -61,6 +61,9 @@ export function renderTemplate(tpl: string, ctx: TemplateContext): string {
 
 export type FrontmatterSpec = Record<string, string | string[]>;
 
+/** JSON string literal that is also a safe YAML double-quoted scalar (YAML 1.1 treats NEL/LS/PS as line breaks). */
+const yamlString = (v: string) => JSON.stringify(v).replace(/[\u0085\u2028\u2029\u007f-\u009f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 export function toYamlFrontmatter(fields: Record<string, string | string[] | undefined>): string {
   const lines: string[] = [];
   for (const [k, v] of Object.entries(fields)) {
@@ -68,9 +71,9 @@ export function toYamlFrontmatter(fields: Record<string, string | string[] | und
     if (Array.isArray(v)) {
       const items = v.filter((x) => x !== "");
       if (!items.length) continue;
-      lines.push(`${key}:`, ...items.map((x) => `  - ${JSON.stringify(x)}`));
+      lines.push(`${key}:`, ...items.map((x) => `  - ${yamlString(x)}`));
     } else if (v !== undefined && v !== "") {
-      lines.push(`${key}: ${JSON.stringify(v)}`);
+      lines.push(`${key}: ${yamlString(v)}`);
     }
   }
   return lines.length ? `---\n${lines.join("\n")}\n---\n` : "";
@@ -183,15 +186,21 @@ function dedupeForNote(bh: BookHighlights, index: DedupeIndex): Highlight[] {
 export function renderFileName(book: Book, pattern = "{{title}} - {{author}}"): string {
   const raw = renderTemplate(pattern, { title: book.title, author: displayAuthor(book.author), author_raw: book.author, source: book.source });
   const clean = raw
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .normalize("NFC")
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
+    // Bidi embedding/override/isolate controls can disguise a file name (e.g. "invoice\u202Etxt.exe").
+    .replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "")
     .replace(/:/g, " - ")
     .replace(/"/g, "")
     .replace(/[\\/*?|#^[\]<>]/g, " ")
     .replace(/\s+/g, " ")
     .replace(/^[\s.-]+|[\s.-]+$/g, "")
-    .slice(0, 120)
     .trim();
-  return `${clean || "Untitled"}.md`;
+  // Truncate by code point (never split a surrogate pair), then re-trim.
+  let name = Array.from(clean).slice(0, 120).join("").replace(/[\s.-]+$/g, "") || "Untitled";
+  // Reserved device names break sync to Windows.
+  if (/^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(name)) name += "_";
+  return `${name}.md`;
 }
 
 export function extractHashes(content: string): Set<string> {
