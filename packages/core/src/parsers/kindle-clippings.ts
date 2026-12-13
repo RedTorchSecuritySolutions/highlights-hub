@@ -17,7 +17,7 @@
 import { highlightHash } from "../hash.js";
 import type { Highlight, ParseResult, ParseWarning } from "../model.js";
 import { normalizeText } from "../normalize.js";
-import { BookCollector, cleanMultiline, compact } from "../util/collect.js";
+import { BookCollector, cleanMultiline, compact, findLast, findLastIndex, last } from "../util/collect.js";
 import { parseLooseDate } from "../util/dates.js";
 import { expandRange, overlaps, parseRange, type Range } from "../util/range.js";
 
@@ -65,7 +65,7 @@ function classify(meta: string): Kind {
 function parseMeta(meta: string): Pick<Entry, "kind" | "page" | "location" | "date"> {
   const body = meta.replace(/^\s*-\s*/, "");
   const segments = body.split("|").map((s) => s.trim());
-  const dateIdx = segments.findLastIndex((s) => /\d{4}/.test(s));
+  const dateIdx = findLastIndex(segments, (s) => /\d{4}/.test(s));
   const dateSeg = dateIdx >= 0 ? segments[dateIdx] : undefined;
   const posText = segments.filter((_, i) => i !== dateIdx).join(" | ");
 
@@ -179,10 +179,10 @@ export function parseKindleClippings(input: string): ParseResult {
       if (n.loc) {
         const point = n.loc.start;
         const hits = b.highlights.filter((h) => h.loc && point >= h.loc.start - 1 && point <= h.loc.end + 1);
-        target = hits.findLast((h) => h.loc!.end === point) ?? hits.at(-1);
+        target = findLast(hits, (h) => h.loc!.end === point) ?? last(hits);
       } else if (n.pg) {
         const point = n.pg.start;
-        target = b.highlights.findLast((h) => !h.loc && h.pg && point >= h.pg.start && point <= h.pg.end);
+        target = findLast(b.highlights, (h) => !h.loc && !!h.pg && point >= h.pg.start && point <= h.pg.end);
       }
       if (target) notesFor.set(target, [...(notesFor.get(target) ?? []), n.text]);
       else {

@@ -20,7 +20,7 @@ describe("Kindle notebook HTML: old <div> markup (krystofl/kindle-notes-to-md ex
     const toolbox = b.highlights.find((h) => h.location === "1445")!;
     expect(toolbox.chapter).toBe("Chapter 3 Toolbox");
     expect(toolbox.note).toBe("Yes! Write what you want, and don't try to impress anyone.");
-    expect(b.highlights.at(-1)).toMatchObject({ location: "3251", chapter: "Chapter 5 On Living: A Postscript" });
+    expect(b.highlights.slice(-1)[0]).toMatchObject({ location: "3251", chapter: "Chapter 5 On Living: A Postscript" });
     expect(r.warnings).toEqual([]);
   });
 });

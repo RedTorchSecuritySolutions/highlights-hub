@@ -1,0 +1,85 @@
+/**
+ * Exercises the production bundle (dist/main.js) exactly as shipped: built with
+ * esbuild, evaluated as CommonJS with `require("obsidian")` served by the mock.
+ */
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import * as mock from "./obsidian-mock";
+import { appWithFixtures, fixtureFiles, ROOT, trapNetwork } from "./helpers";
+
+const PKG = join(ROOT, "packages/obsidian-plugin");
+let code = "";
+let PluginClass: new (app: unknown, manifest: unknown) => {
+  onload(): Promise<void>;
+  importFolder(f: unknown): Promise<{ files: number; parsed: number; failed: unknown[]; books: number; added: number; formats: string[] } | undefined>;
+  resync(): Promise<{ added: number; updated: string[] } | undefined>;
+  commands: { id: string }[];
+};
+
+beforeAll(() => {
+  execFileSync(process.execPath, ["esbuild.config.mjs"], { cwd: PKG, stdio: "pipe" });
+  code = readFileSync(join(PKG, "dist/main.js"), "utf8");
+  const module = { exports: {} as Record<string, unknown> };
+  const requireShim = (id: string) => {
+    if (id === "obsidian") return mock;
+    throw new Error(`main.js required an unexpected module: ${id}`);
+  };
+  new Function("require", "module", "exports", code)(requireShim, module, module.exports);
+  PluginClass = module.exports.default as typeof PluginClass;
+}, 60000);
+
+let net: ReturnType<typeof trapNetwork>;
+beforeEach(() => {
+  mock.resetMockState();
+  net = trapNetwork();
+});
+afterEach(() => net.restore());
+
+describe("dist/main.js", () => {
+  it("contains no network, Node or HTML-injection APIs", () => {
+    for (const bad of [/requestUrl/, /\bfetch\s*\(/, /XMLHttpRequest/, /WebSocket/, /EventSource/, /sendBeacon/, /innerHTML/, /outerHTML/, /insertAdjacentHTML/, /require\("(?!obsidian")[^"]+"\)/, /child_process/, /\beval\(/]) {
+      expect(code, String(bad)).not.toMatch(bad);
+    }
+    expect(code.length).toBeLessThan(1024 * 1024);
+  });
+
+  it("loads and imports every fixture from a vault folder, then re-syncs as a no-op", async () => {
+    const app = await appWithFixtures();
+    const p = new PluginClass(app, { id: "highlights-hub" });
+    await p.onload();
+    expect(p.commands.map((c) => c.id)).toEqual(["import-files", "import-folder", "resync"]);
+    const r = (await p.importFolder(app.vault.getFolderByPath("Exports")))!;
+    expect(r.files).toBe(fixtureFiles().length);
+    expect(r.parsed).toBe(fixtureFiles().length - 1); // kindletools-malformed.txt is not a recognisable export
+    expect(r.failed).toEqual([]);
+    expect(r.formats.sort()).toEqual(["kindle-clippings", "kindle-html", "kindle-pdf", "kobo", "koreader-json", "koreader-lua"]);
+    expect(app.vault.getMarkdownFiles().length).toBe(r.books);
+    const again = (await p.resync())!;
+    expect(again.added).toBe(0);
+    expect(again.updated).toEqual([]);
+    expect(net.calls).toEqual([]);
+  });
+});
+
+describe("release metadata", () => {
+  const manifest = JSON.parse(readFileSync(join(PKG, "manifest.json"), "utf8"));
+  const versions = JSON.parse(readFileSync(join(PKG, "versions.json"), "utf8"));
+  const pkg = JSON.parse(readFileSync(join(PKG, "package.json"), "utf8"));
+
+  it("manifest follows the community plugin rules", () => {
+    expect(manifest).toMatchObject({ id: "highlights-hub", name: "Highlights Hub", author: "Reese", isDesktopOnly: false });
+    expect(manifest.id).not.toMatch(/obsidian/);
+    expect(manifest.description).not.toMatch(/obsidian|this plugin/i);
+    expect(manifest.description.length).toBeLessThanOrEqual(250);
+    expect(manifest.description.endsWith(".")).toBe(true);
+    expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(manifest.fundingUrl).toBeUndefined();
+  });
+
+  it("versions.json maps the current version to minAppVersion; package.json agrees", () => {
+    expect(versions[manifest.version]).toBe(manifest.minAppVersion);
+    expect(pkg.version).toBe(manifest.version);
+  });
+});

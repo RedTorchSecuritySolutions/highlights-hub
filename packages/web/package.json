@@ -8,6 +8,11 @@
     "build": "node esbuild.config.mjs"
   },
   "dependencies": {
-    "@highlights-hub/core": "0.1.0"
+    "@highlights-hub/core": "0.1.0",
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.1.0",
+    "vite": "^8.4.2"
   }
 }

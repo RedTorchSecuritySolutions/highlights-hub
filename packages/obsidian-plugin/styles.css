@@ -1,0 +1,4 @@
+/* Highlights Hub: beta notice in the import report. Uses theme variables only. */
+.highlights-hub-beta {
+  color: var(--text-warning);
+}

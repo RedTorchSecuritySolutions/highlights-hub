@@ -54,3 +54,21 @@ export function cleanMultiline(s: string): string {
     .join("\n")
     .trim();
 }
+
+/*
+ * ES2021-safe array helpers. Obsidian mobile runs in the system WebView, and
+ * iOS < 15.4 lacks Array.prototype.at / findLast / findLastIndex.
+ */
+export function last<T>(arr: readonly T[]): T | undefined {
+  return arr.length ? arr[arr.length - 1] : undefined;
+}
+
+export function findLastIndex<T>(arr: readonly T[], pred: (x: T) => boolean): number {
+  for (let i = arr.length - 1; i >= 0; i--) if (pred(arr[i]!)) return i;
+  return -1;
+}
+
+export function findLast<T>(arr: readonly T[], pred: (x: T) => boolean): T | undefined {
+  const i = findLastIndex(arr, pred);
+  return i < 0 ? undefined : arr[i];
+}

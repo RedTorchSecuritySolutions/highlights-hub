@@ -22,7 +22,7 @@
  */
 import { highlightHash } from "../hash.js";
 import type { Highlight, ParseResult, ParseWarning } from "../model.js";
-import { BookCollector, compact } from "../util/collect.js";
+import { BookCollector, compact, last } from "../util/collect.js";
 
 const HEADING_RE =
   /^(highlight|note|bookmark|subrayado|nota|marcador|markierung|notiz|lesezeichen|surlignement|signet|evidenziazione|segnalibro|destaque)\s*(?:\(([^)]*)\))?\s*(and note|y nota|und notiz|et note|e nota)?\s*[|·]\s*(?:page|p[áa]gina|seite|pagina|location|posici[oó]n|position|emplacement|posizione)\s*([0-9ivxlcdm]+(?:-[0-9ivxlcdm]+)?)\s*$/i;
@@ -72,10 +72,10 @@ export function parseKindlePdfLines(pages: string[][]): ParseResult {
       blocks.push(block);
       continue;
     }
-    const cur = blocks.at(-1)!;
+    const cur = last(blocks)!;
     if (line === "") {
-      if (cur.paragraphs.at(-1)!.length) cur.paragraphs.push([]);
-    } else cur.paragraphs.at(-1)!.push(line);
+      if (last(cur.paragraphs)!.length) cur.paragraphs.push([]);
+    } else last(cur.paragraphs)!.push(line);
   }
 
   const book = { title, author };
@@ -93,7 +93,7 @@ export function parseKindlePdfLines(pages: string[][]): ParseResult {
     let textParas = paras;
     let note: string | undefined;
     if (b.withNote && paras.length > 1) {
-      note = paras.at(-1);
+      note = last(paras);
       textParas = paras.slice(0, -1);
     }
     const text = textParas.join("\n\n");
