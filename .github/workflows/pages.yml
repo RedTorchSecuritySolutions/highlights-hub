@@ -2,7 +2,7 @@
 #
 # Runs on pushes to main that touch the web converter or core, and on demand.
 # Needs Settings > Pages > Source: "GitHub Actions" (one-time, by a repo admin);
-# until then the deploy job fails harmlessly.
+# until then the deploy job fails harmlessly. (Enabled 2026-12-13.)
 # Site: https://redtorchsecuritysolutions.github.io/highlights-hub/
 name: pages
 
