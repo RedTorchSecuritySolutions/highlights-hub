@@ -100,4 +100,16 @@ describe("release metadata", () => {
     // Obsidian requires the release tag to equal the manifest version (no "v" prefix); the workflow enforces it.
     expect(readFileSync(join(ROOT, ".github/workflows/release.yml"), "utf8")).toMatch(/manifest\.json.*version/);
   });
+
+  it("the community-plugins.json draft entry matches the manifest", () => {
+    const entry = JSON.parse(readFileSync(join(ROOT, "docs/launch/obsidian-releases-entry.json"), "utf8"));
+    expect(Object.keys(entry).sort()).toEqual(["author", "description", "id", "name", "repo"]);
+    expect({ id: entry.id, name: entry.name, author: entry.author, description: entry.description }).toEqual({
+      id: manifest.id,
+      name: manifest.name,
+      author: manifest.author,
+      description: manifest.description,
+    });
+    expect(entry.repo).toBe("OWNER/highlights-hub");
+  });
 });
