@@ -9,3 +9,4 @@ export { parseKindleHtml } from "./parsers/kindle-html.js";
 export { parseKOReaderJson, parseKOReaderLua } from "./parsers/koreader.js";
 export { parseLuaData, luaArray, type LuaTable, type LuaValue } from "./util/lua.js";
 export { parseKoboSqlite, type KoboOptions } from "./parsers/kobo.js";
+export { parseKindlePdf, parseKindlePdfLines, extractPdfLines, type PdfJsLike } from "./parsers/kindle-pdf.js";
