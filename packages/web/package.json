@@ -1,0 +1,13 @@
+{
+  "name": "highlights-hub-web",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node esbuild.config.mjs"
+  },
+  "dependencies": {
+    "@highlights-hub/core": "0.1.0"
+  }
+}

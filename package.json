@@ -1,0 +1,27 @@
+{
+  "name": "highlights-hub",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "description": "E-reader highlights (Kindle, Kobo, KOReader) to Markdown notes: core parser library, Obsidian plugin, web converter.",
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/obsidian-plugin",
+    "packages/web"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.9",
+    "vitest": "^5.1.2"
+  }
+}
