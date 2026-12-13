@@ -1,34 +1,41 @@
-# STATUS: Highlights Hub, plan days 1-11
+# STATUS: Highlights Hub 1.0.0 (release candidate, not pushed)
 
-Date: 2026-12-13. Scope: plan days 7-11 of `~/workspace/product/shortlist.md` (Obsidian plugin, web converter, hardening, docs) plus the product owner's decisions on the day-6 open questions. Days 1-6 are summarised at the end. Local only: no remote, no push, no account, no publish.
+Date: 2026-12-13. Scope: plan days 1-11 of `~/workspace/product/shortlist.md`, the product owner's decisions, the marker-syntax decision, the 1.0.0 bump, release tooling and the launch kit. Local only: no remote, no push, no account, no release, no post.
+
+## Pre-release pass (1.0.0)
+
+- **Markers (owner decision).** The merge engine reads HTML-comment markers (`<!-- highlights-hub:start -->`, `<!-- hh:… -->`, `hh-book`, `hh-limit`) and Obsidian-comment markers (`%% … %%`) as equivalent. The Obsidian plugin writes `%%`; the web converter writes HTML comments. A note that already has markers keeps its syntax on re-sync (web-made and 0.x notes stay HTML); one file never mixes both. Opener/closer must pair (`<!-- … %%` is ignored). `%%` in user text is written as `%&#37;` so it cannot open an Obsidian comment (which would hide the rest of the note).
+  - Tests: `core/test/markers.test.ts` (10: parse both, equivalence for dedupe, forging, round trip both incl. CRLF and limit-callout update, user note without markers, hand-converted note) and `obsidian-plugin/test/markers.test.ts` (3: all fixtures written as `%%` + no-op re-sync, a web-converter note re-synced by the plugin stays HTML, mixed library re-sync). Mutation check: letting the writer's syntax override the note's makes 4 tests fail; plugin writing HTML makes 2 fail.
+- **FINDING: `%%` markers are NOT hidden in Live Preview.** In the real app (Obsidian 1.15.1) Live Preview shows `%% … %%` marker lines dimmed, exactly like `<!-- … -->` lines; Reading view hides both. Obsidian's help says the same: "Comments are only visible in Editing view" (Live Preview is part of Editing view). The decision's premise does not hold, so the switch gives no visibility gain inside Obsidian and costs portability (other apps print `%%` lines). Screenshots: `docs/screenshots/live-preview-markers.png` (`%%`), `docs/screenshots/live-preview-legacy-html-markers.png` (HTML), `docs/screenshots/obsidian-note-reading-view.png` (Reading view, hidden). **Owner decision needed before the first push**: (a) keep `%%` as decided; (b) revert the plugin to write HTML (one line in `importer.ts`, `markerSyntax: "obsidian"` to `"html"`; reading of both stays); or (c) add a CodeMirror editor extension that hides marker lines in Live Preview (works for both syntaxes; new code, needs tests and a mobile check). Recommendation: (b) for 1.0.0, (c) later if users ask.
+- **Version 1.0.0** everywhere: root and all three `package.json`, the core dependency pins, `manifest.json`, `versions.json` (`{"1.0.0": "1.5.7"}`; 0.1.0 was never released and is dropped), `VERSION` in core, CHANGELOG `## [1.0.0] - unreleased`. A test checks all of these agree.
+- **Release tooling.** `.github/workflows/release.yml`: on any tag push, fails unless tag == `manifest.json` version and `versions.json` maps it to `minAppVersion`; then `npm ci`, typecheck, tests, plugin build, and `gh release create --draft` with `main.js`, `manifest.json`, `styles.css` as separate assets and the CHANGELOG section as notes. Draft on purpose: publishing is a manual gate. `ci.yml` (existing) refreshed: push/PR, Node 24, `permissions: contents: read`. `pages.yml`: GitHub Pages deploy of `packages/web/dist`, **disabled** (manual trigger only, jobs skipped unless repo variable `ENABLE_PAGES=true`). Action majors checked against the GitHub API on 2026-12-13 (checkout v7, setup-node v7, configure-pages v6, upload-pages-artifact v5, deploy-pages v5). All three files parse as YAML; the tag/version shell check and the CHANGELOG `awk` extraction were run locally. **The workflows have never run on GitHub.**
+- **Launch kit** `docs/launch/`: `obsidian-releases-entry.json` (repo `OWNER/highlights-hub`; a test checks it against `manifest.json`; id and name were free among 11,611 `community-plugins.json` entries on 2026-12-13), draft posts for r/ObsidianMD, r/kindle, r/kobo (plain; PDF beta; Kobo/KOReader synthetic-sample caveat; Live Preview marker caveat; AI-authorship disclosure), `web-hosting.md`, and `README.md` with the launch order and gates.
 
 ## Result
 
-- `npm test`: **137 tests, 137 passed, 0 failed** (14 files; vitest 5.1.2, Node 26.8.2, aarch64; about 12 s).
-  - core: decisions 18, hardening 18, clippings 18, detect 13, render/merge 13, koreader 9, html 8, hash 7, kobo 5, pdf 4, smoke 1
-  - obsidian-plugin: plugin (mocked Obsidian API) 14, bundle (the built `main.js` evaluated as shipped) 4
+- `npm test`: **152 tests, 152 passed, 0 failed** (16 files; vitest 5.1.2, Node 26.8.2, aarch64).
+  - core: decisions 18, hardening 18, clippings 18, detect 13, render/merge 13, markers 10, koreader 9, html 8, hash 7, kobo 5, pdf 4, smoke 1
+  - obsidian-plugin: plugin (mocked Obsidian API) 14, bundle (built `main.js` as shipped, release metadata) 6, markers 3
   - web: conversion pipeline 5
-- `npm run typecheck`: clean. Sources are checked against the ES2021 lib (mobile WebViews); tests against ES2023.
-- `npm run build`: clean.
-- **Real Obsidian app smoke test: PASS** (`scripts/obsidian-smoke.mjs`, evidence in `docs/obsidian-smoke.json`).
-  - Obsidian 1.15.1 desktop, Linux arm64 tarball, Xvfb, driven over CDP. HOME and the vault were redirected into `.cache/`.
-  - The plugin enabled and registered 3 commands. Folder import of all 21 fixtures: 20 parsed (all 6 formats, including PDF via Obsidian's own pdf.js and Kobo via inline sql.js), 25 notes, 0 failures. Re-sync: 0 added, 0 updated.
-  - The settings tab rendered all 8 rows. During the import the only requests were `app://obsidian.md/lib/pdfjs/*`, Obsidian loading its own bundled pdf.js. There were no network requests.
-- **Web zero-network check: PASS** (`packages/web/scripts/check-no-network.mjs`, evidence in `docs/web-network-check.json`).
-  - Headless Chromium 151, built `dist/` served on 127.0.0.1.
-  - Before `load`: 3 requests (HTML, JS, CSS). After `load`: **0**, while uploading all 21 fixtures, converting (25 books), previewing and downloading the zip (valid `PK` file, 15.6 kB).
-  - Injected `fetch` POST, `sendBeacon` and `WebSocket` probes were all blocked by CSP `connect-src` (3 violations recorded, none reached the network).
-- Mutation checks on the new logic. Disabling the cross-system text dedupe, the KOReader occurrence index or the clipping-limit callout update makes 3, 2 and 2 tests fail respectively.
+- `npm run typecheck`: clean. `npm run build`: clean.
+- **Real Obsidian app smoke test, 1.0.0: PASS** (`scripts/obsidian-smoke.mjs`, evidence `docs/obsidian-smoke.json`).
+  - Obsidian 1.15.1 desktop, Linux arm64 tarball, Xvfb, CDP; HOME and vault under `.cache/`. Manifest loaded as 1.0.0; 3 commands.
+  - Folder import of 21 fixtures: 20 parsed (all 6 formats), 25 notes, 57 highlights, 0 failures. Re-sync: 0 added, 0 updated.
+  - All 25 new notes use `%%` markers only. A note rewritten with HTML markers and its last highlight removed: re-sync added 1, the note stayed HTML-only, a second re-sync changed nothing.
+  - Live Preview (explicit, cursor parked at the top): callout rendered; marker lines visible (dimmed), see the finding above. Recorded, not a pass criterion.
+  - Settings tab: all 8 rows. Requests during import: only Obsidian's own `app://obsidian.md/lib/pdfjs/*`.
+- **Web zero-network check: PASS** (re-run after the marker change; `npm run check:web-network`).
+- Earlier evidence still valid: web check details in `docs/web-network-check.json`; mutation checks for dedupe, KOReader occurrence index and clipping-limit callout.
 
 ## Build artefacts
 
 | Artefact | Size |
 |---|---|
-| `packages/obsidian-plugin/dist/main.js` (minified; includes the sql.js WASM, gzip+base64) | 566,923 B (553.6 KiB); 389 kB gzipped |
+| `packages/obsidian-plugin/dist/main.js` (minified; includes the sql.js WASM, gzip+base64) | 567,679 B (554.4 KiB) |
 | `packages/obsidian-plugin/dist/manifest.json`, `styles.css` | 306 B, 138 B |
 | `packages/web/dist/assets/index-*.js` (app + pdf.js + main-thread pdf.js worker + sql.js + WASM) | 2,209,774 B; 899 kB gzipped |
 | `packages/web/dist/index.html`, CSS | 3.9 kB, 2.1 kB |
-| `packages/web/dist` total | 2.22 MB |
+| `packages/web/dist` total | 2.22 MB (2,224,935 B) |
 | `packages/core/dist/index.js` (library build, pdf.js/sql.js external) | 51.6 kB |
 
 ## Decisions implemented (product owner, 2026-12-13)
@@ -40,6 +47,7 @@ Date: 2026-12-13. Scope: plan days 7-11 of `~/workspace/product/shortlist.md` (O
 5. **Sort.** The managed block is never re-sorted; new entries are appended at the end. Tested with an earlier-location highlight arriving later.
 6. **Dates.** Every source gives naive local ISO with no `Z`. KOReader JSON Unix time is converted in the importing device's time zone. Documented in README "Dates". Tested under TZ=America/New_York and Asia/Kolkata; the suite pins TZ=UTC.
 7. **Fixture SHAs.** Pinned in `fixtures/SOURCES.md` via the unauthenticated GitHub REST API. Every PUBLIC file was re-downloaded at its pinned SHA and byte-compared: all 9 copies match, and the extracted Leon HTML is contained verbatim.
+8. **Marker syntax** (2026-12-13): see "Pre-release pass" above.
 
 ## What was built (days 7-11)
 
@@ -81,15 +89,13 @@ Date: 2026-12-13. Scope: plan days 7-11 of `~/workspace/product/shortlist.md` (O
 - **Large libraries**: measured in Node only, not inside Obsidian.
 - **Case-insensitive file systems**: name collisions are compared case-insensitively within one run, but the mock vault is case-sensitive.
 - **Parsers against real exports**: still unverified. See "UNVERIFIED parsers" below; unchanged from day 6.
-- **CI** (`.github/workflows/ci.yml`): never run, because nothing is pushed.
+- **CI, release and Pages workflows**: never run, because nothing is pushed. `gh release create` behaviour, `npm ci` on Node 24 and the Pages deploy are untested.
 
-## Remaining launch blockers
+## Left before the first push
 
-1. **Gates needing Eric:** a GitHub account/org and repo (then push); a GitHub release with tag = manifest version and `main.js`/`manifest.json`/`styles.css` attached; an Obsidian account linked to that GitHub account to submit at community.obsidian.md; static hosting for `packages/web/dist` (GitHub Pages or Cloudflare Pages).
-2. **Real sample files** (gate (e)), especially a Kindle notebook PDF, since Amazon now pushes users toward PDF export. The BETA label makes this non-blocking for listing, but it is the main quality risk.
-3. **Marker visibility (product decision needed before 1.0).** In Live Preview the `<!-- hh:... -->` markers show as dimmed lines (seen in the real-app screenshot). Reading view hides them. Obsidian `%%…%%` comments would hide them in Live Preview but show as text in other Markdown apps. A later change needs a migration path, so decide before 1.0.
-4. **Release housekeeping:** bump to 1.0.0 (manifest, versions.json, package.json); add a release workflow; re-check id uniqueness in `community-plugins.json` on submission day; optional README GIF.
-5. **One test on a real phone** (Obsidian mobile) before announcing mobile support.
+1. **Marker decision** (see the finding above): keep `%%`, revert the plugin to HTML, or build a Live Preview hiding extension. If reverting, also update README "Marker syntax", CHANGELOG, the checklist, `docs/launch/post-r-ObsidianMD.md` and the smoke expectations.
+2. **Gates needing Eric:** GitHub account/org + repo, push, tag `1.0.0`, publish the draft release, Obsidian account linked to that GitHub account and submission at community.obsidian.md, optionally enable Pages (`docs/launch/web-hosting.md`). Replace `OWNER` (entry JSON, posts, `pages.yml` comment) and `WEB_URL` (posts).
+3. **Not blocking the push, blocking quality:** real sample files (Kindle PDF first), one Obsidian mobile test on a phone before claiming mobile support, re-check id uniqueness on submission day.
 
 ## UNVERIFIED parsers (unchanged from day 6)
 
@@ -107,10 +113,11 @@ Core parsers for Kindle My Clippings, Kindle notebook HTML, Kindle notebook PDF,
 
 ```
 manifest.json, versions.json                 Obsidian release metadata (repo root)
+.github/workflows/{ci,release,pages}.yml    CI, tag release (draft), Pages (disabled)
 packages/core/src/{model,normalize,hash,detect,combine}.ts, parsers/, render/, util/, host/sqljs.ts
-packages/obsidian-plugin/src/{main,importer,runtime,settings,ui}.ts   test/{obsidian-mock,plugin,bundle}.ts
+packages/obsidian-plugin/src/{main,importer,runtime,settings,ui}.ts   test/{obsidian-mock,plugin,bundle,markers}.ts
 packages/web/{index.html,vite.config.ts}, src/{main,convert,runtime}.ts, scripts/check-no-network.mjs
 scripts/{sql-wasm-module,esbuild-shared,no-network-shim,obsidian-smoke,make-*}.mjs
-docs/{obsidian-submission-checklist.md, obsidian-smoke.json, web-network-check.json, screenshots/}
+docs/{obsidian-submission-checklist.md, obsidian-smoke.json, web-network-check.json, screenshots/, launch/}
 fixtures/ + fixtures/SOURCES.md
 ```
