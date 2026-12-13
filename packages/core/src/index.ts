@@ -8,3 +8,4 @@ export { parseKindleClippings, splitTitleAuthor } from "./parsers/kindle-clippin
 export { parseKindleHtml } from "./parsers/kindle-html.js";
 export { parseKOReaderJson, parseKOReaderLua } from "./parsers/koreader.js";
 export { parseLuaData, luaArray, type LuaTable, type LuaValue } from "./util/lua.js";
+export { parseKoboSqlite, type KoboOptions } from "./parsers/kobo.js";
