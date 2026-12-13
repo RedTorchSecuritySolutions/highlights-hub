@@ -1,42 +1,92 @@
 # Highlights Hub
 
-Turn e-reader highlight exports into clean Markdown book notes. Re-importing adds only new
-highlights and never touches what you wrote. Everything runs locally; nothing is uploaded.
+Turn Kindle, Kobo and KOReader highlight exports into clean Markdown book notes, in Obsidian or in your browser.
+Re-importing adds only new highlights and never touches what you wrote. Everything runs on your device.
 
-Supported inputs (`@highlights-hub/core`):
+- **Obsidian plugin** (desktop and mobile): import files, import a whole vault folder, re-sync.
+- **Web converter**: a static page. Drop files, preview the notes, download a zip.
 
-| Input | Parser | Notes |
+![A book note in Obsidian's reading view](docs/screenshots/obsidian-note-reading-view.png)
+
+## Privacy
+
+- **No network.** The plugin makes no network requests. It never calls `requestUrl`, `fetch`, XHR or WebSockets: the release build rewrites any such reference to a function that throws, and a test checks the shipped `main.js` for them. The web converter's Content Security Policy is `connect-src 'none'`, so the browser itself blocks any upload. A headless Chromium check confirms zero requests after the page loads (`docs/web-network-check.json`).
+- **No telemetry, no analytics, no account.**
+- The plugin reads only the files or folder you choose and writes only to the output folder you set.
+- Your files are not sent to us or anyone else. The Kobo database and PDF parsers run locally. sql.js (WebAssembly) and pdf.js are bundled or come from Obsidian itself; nothing is downloaded from a CDN.
+
+## Supported exports
+
+| Device / app | File | Status |
 |---|---|---|
-| Kindle `My Clippings.txt` | `parseKindleClippings` | dedupes extended highlights, reports clipping-limit placeholders, attaches notes; EN/ES/DE/FR/IT/PT/NL/JA/ZH keywords |
-| Kindle app notebook HTML | `parseKindleHtml` | old `<div>` and newer `<h3>`/unclosed markup, colours, chapters |
-| Kindle notebook PDF | `parseKindlePdf` | pdf.js; **UNVERIFIED** against a real export |
-| Kobo `KoboReader.sqlite` | `parseKoboSqlite` | sql.js (WASM) |
-| KOReader | `parseKOReaderLua`, `parseKOReaderJson` | `metadata.*.lua` sidecars (2024+ and legacy), exporter JSON |
+| Kindle e-reader | `My Clippings.txt` | Supported. EN/ES/DE/FR/IT/PT/NL/JA/ZH metadata. |
+| Kindle apps (iOS, Android, PC, Mac) | Notebook HTML export | Supported, old and new markup. |
+| Kindle e-reader, apps, Scribe | Notebook **PDF** export | **BETA**, see below. |
+| Kobo e-reader | `KoboReader.sqlite` | Supported. |
+| KOReader | `metadata.<ext>.lua` sidecars, exporter JSON | Supported. |
 
-`parseAny(fileName, bytes)` sniffs the format. `renderNote` / `mergeNote` produce the Markdown.
+**Kindle PDF is BETA.** The PDF parser was written from the documented layout and synthetic samples, not yet from real exports. If a PDF imports incorrectly, please send us the failing file through the project's issue tracker. Remove anything private first; a PDF with one or two highlights is enough.
 
-## Packages
+## How to export from each device
 
-- `packages/core`: model, parsers, renderer, merge engine. No DOM or Node APIs at runtime.
-- `packages/obsidian-plugin`: Obsidian plugin (stub; plan days 7-8).
-- `packages/web`: static browser converter (stub; plan day 9).
+### Kindle e-reader: My Clippings.txt
 
-## Develop
+1. Connect the Kindle to a computer with a USB cable. It appears as a drive named `Kindle`.
+2. Copy `documents/My Clippings.txt` from that drive.
+3. Import it (plugin) or drop it on the web converter.
 
-```
-npm install
-npm test           # vitest
-npm run typecheck  # tsc --strict
-npm run build      # esbuild bundles
-npm run fixtures   # regenerate the synthetic Kobo DB and Kindle PDF
-```
+Recent Kindle firmware has been reported to stop updating `My Clippings.txt`. If yours is out of date, use a notebook export below.
+
+### Kindle app: notebook HTML
+
+- **Kindle for PC / Mac:** open the book, open the **Notebook** panel and choose **Export notes**. An HTML file is saved on your computer.
+- **Kindle for iOS / Android:** open the book, tap the **Notebook** icon, then **Export notebook**, pick a citation style and send it to yourself. The attachment is an HTML file. Some recent Android versions only offer PDF; use the PDF route below.
+
+### Kindle notebook PDF (BETA)
+
+On the e-reader or in the app, open the book's notes and choose **Export notes**. Amazon emails a PDF to your account address. Save the PDF and import it.
+
+### Kobo: KoboReader.sqlite
+
+1. Connect the Kobo with a USB cable.
+2. Show hidden files on your computer (macOS Finder: Cmd+Shift+. ; Windows Explorer: View > Show > Hidden items).
+3. Copy `.kobo/KoboReader.sqlite` from the Kobo drive. Work on the copy; do not open or edit the file on the device.
+4. Import the copy. Every book with highlights in the database becomes a note.
+
+### KOReader
+
+- **Sidecar files:** KOReader keeps highlights in `<book name>.sdr/metadata.<ext>.lua` next to each book, or under `koreader/docsettings/` if book settings are stored centrally. Copy those files, or the whole folder, and import them.
+- **Exporter plugin:** in KOReader open the top menu, then **Tools > Export highlights**, and choose **JSON**. Import the JSON file it writes. The default folder is `koreader/clipboard/`; it can differ by device.
+
+### Getting files into Obsidian on mobile
+
+Use **Import highlights from files** (it opens the system file picker), or copy the exports into a vault folder with your usual sync method and use **Import highlights from a vault folder**.
+
+## Obsidian plugin
+
+Commands. There are no default hotkeys; assign your own in Settings > Hotkeys.
+
+- **Import highlights from files**: pick one or more export files. Files picked from outside the vault are read once and not kept.
+- **Import highlights from a vault folder**: imports every supported file in a folder, including subfolders. That folder becomes the re-sync source.
+- **Re-sync highlights from the source folder**: re-imports the source folder. Only new highlights are added.
+
+Settings: output folder, file name pattern (`{{title}}`, `{{author}}`, `{{author_raw}}`, `{{source}}`), note template, highlight template, and the re-sync source folder.
+
+The plugin uses only Obsidian's Vault API (no Node `fs`, `path` or `child_process`), so it runs on mobile (`isDesktopOnly: false`). pdf.js comes from Obsidian itself (`loadPdfJs()`); the sql.js WebAssembly is inlined in `main.js`.
+
+## Web converter
+
+Open the page, drop export files (or choose them), pick a book to preview its note, then **Download all as .zip**. You can add several files; the same book from different files becomes one note. Once loaded the page works offline, and it can be served from any static host.
+
+![The web converter](docs/screenshots/web-converter.png)
 
 ## Note format
 
 ```markdown
 ---
 title: "Pride and Prejudice"
-author: "Austen, Jane"
+author: "Jane Austen"
+author_raw: "Austen, Jane"
 source: "kindle-clippings"
 tags:
   - "books"
@@ -44,10 +94,16 @@ tags:
 
 # Pride and Prejudice
 
-Anything you write here is kept.
+by Jane Austen
+
+Anything you write outside the managed block is kept.
 
 <!-- highlights-hub:start -->
-<!-- hh:491089c22cfdcf5d -->
+<!-- hh-book:84369427725bb858 -->
+<!-- hh-limit:1:330-331 -->
+> [!warning] 1 highlight hidden by the publisher clipping limit (location 330-331)
+
+<!-- hh:491089c22cfdcf5d t:86473210fd8c916b s:loc -->
 > It is a truth universally acknowledged, ...
 
 **Note:** The famous opening line.
@@ -57,10 +113,38 @@ Anything you write here is kept.
 <!-- highlights-hub:end -->
 ```
 
-Each highlight carries a stable hash (FNV-1a 64 over the normalised book title + author, text and
-location anchor). A re-import appends only hashes not already in the note, just before the end
-marker.
+How re-import works:
 
-See `STATUS.md` for current state and `fixtures/SOURCES.md` for fixture provenance.
+- Each highlight has a stable hash (FNV-1a 64 over the normalised title, author, text and location anchor), stored in a hidden `<!-- hh:... -->` marker. A re-import appends only highlights whose marker is not already in the note, just before the end marker.
+- **The block is never re-sorted.** New highlights go at the end, even if they come earlier in the book.
+- You can edit, reorder or delete entries, and write anything outside the block. A deleted highlight comes back on the next re-import unless you keep its marker line. A highlight you move out of the block together with its marker is not added again.
+- **Duplicates across formats:** there is no fuzzy matching. Within one book, a highlight is skipped when its normalised text exactly matches one already present from a *different* location system, for example a Kindle PDF page number and a My Clippings location. The first one seen is kept. Identical text at two places in the same system is kept twice.
+- **Clipping limit:** when Kindle refuses to export a highlight because of the publisher's limit, the note shows a warning callout with the locations. A later export that reports more updates the count in place.
+- **KOReader:** the anchor is the chapter (page numbers change with font size), plus an occurrence index when the same text is highlighted twice in one chapter, so Lua and JSON exports of the same highlight still match.
+- **Author:** a single "Last, First" is shown as "First Last" (`author`); the exported form is kept in `author_raw`. Hashes treat both forms as the same.
+- Two different books that would get the same file name get "Name (2).md". The `hh-book` marker records which book a note belongs to.
+- In Obsidian's Live Preview the marker comments show as dimmed text; reading view hides them.
 
-License: MIT.
+### Dates
+
+All dates are **naive local time** in ISO form with no zone, for example `2017-03-05T21:42:03`. My Clippings, Kobo and KOReader sidecars record local wall-clock time, so they are kept as is. The KOReader exporter JSON stores Unix time; it is converted to the time zone of the device that runs the import. If you import the same JSON on devices in different time zones, the dates in those notes differ by the zone offset. The hash does not include the date, so this never creates duplicates.
+
+## Develop
+
+```
+npm install
+npm test                   # vitest: core, plugin (mocked Obsidian API + production bundle), web pipeline
+npm run typecheck          # tsc --strict (sources use the ES2021 lib for mobile WebViews; tests ES2023)
+npm run build              # core, plugin (packages/obsidian-plugin/dist = release assets), web (packages/web/dist)
+npm run check:web-network  # build the web page and prove zero network requests in headless Chromium
+npm run smoke:obsidian     # run the plugin inside the real Obsidian desktop app under Xvfb (see scripts/obsidian-smoke.mjs)
+npm run fixtures           # regenerate the synthetic Kobo DB and Kindle PDF
+```
+
+Layout: `packages/core` (parsers, dedupe, renderer, merge engine), `packages/obsidian-plugin`, `packages/web`, `fixtures/` (sources and licences in `fixtures/SOURCES.md`), `scripts/`. `manifest.json` and `versions.json` are at the repository root, where the community directory reads them.
+
+See `STATUS.md` for the verification state, `CHANGELOG.md` for changes and `docs/obsidian-submission-checklist.md` for the directory checklist.
+
+## Licence
+
+MIT. Bundled third-party code: sql.js (MIT) and fflate (MIT); the web converter also bundles pdf.js (Apache-2.0). See `THIRD_PARTY_NOTICES.md`.

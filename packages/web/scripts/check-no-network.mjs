@@ -91,6 +91,10 @@ try {
   result.ui.problems = await page.$$eval("#problems li.error", (l) => l.map((x) => x.textContent));
   await page.click("#books li:nth-child(2) button");
   result.ui.previewStartsWithFrontmatter = await page.$eval("#preview", (e) => e.textContent.startsWith("---\n"));
+  if (process.env.SCREENSHOT) {
+    await page.setViewport({ width: 1280, height: 900 });
+    await page.screenshot({ path: process.env.SCREENSHOT, fullPage: false });
+  }
 
   const done = new Promise((resolve) => cdp.on("Browser.downloadProgress", (e) => e.state === "completed" && resolve(e)));
   await page.click("#download");

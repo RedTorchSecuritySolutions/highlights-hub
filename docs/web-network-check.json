@@ -1,10 +1,10 @@
 {
-  "origin": "http://127.0.0.1:43433",
+  "origin": "http://127.0.0.1:38289",
   "chrome": "HeadlessChrome/151.0.7922.34",
   "beforeLoad": [
-    "GET http://127.0.0.1:43433/",
-    "GET http://127.0.0.1:43433/assets/index-D50G1IWU.js",
-    "GET http://127.0.0.1:43433/assets/index-rBpFa2ca.css"
+    "GET http://127.0.0.1:38289/",
+    "GET http://127.0.0.1:38289/assets/index-D50G1IWU.js",
+    "GET http://127.0.0.1:38289/assets/index-rBpFa2ca.css"
   ],
   "afterLoad": [],
   "cspViolations": [
