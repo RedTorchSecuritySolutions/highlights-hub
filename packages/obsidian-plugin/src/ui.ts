@@ -38,7 +38,7 @@ export class ReportModal extends Modal {
     if (report.formats.includes("kindle-pdf")) contentEl.createEl("p", { text: PDF_BETA_NOTE, cls: "highlights-hub-beta" });
     if (report.hiddenByClippingLimit) {
       contentEl.createEl("p", {
-        text: `${report.hiddenByClippingLimit} highlights were not exported by Kindle because of the publisher clipping limit. The notes show a warning callout with their locations.`,
+        text: `${report.hiddenByClippingLimit === 1 ? "1 highlight was" : `${report.hiddenByClippingLimit} highlights were`} not exported by Kindle because of the publisher clipping limit. The notes show a warning callout with their locations.`,
       });
     }
     const list = (heading: string, items: string[]) => {

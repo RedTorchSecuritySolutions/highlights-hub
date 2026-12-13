@@ -1,5 +1,5 @@
 import { Notice, Plugin, TFolder } from "obsidian";
-import { FILE_PICKER_ACCEPT, importSources, listSourceFiles, readVaultSources, summarize, type ImportReport, type ParserRuntime, type SourceFile } from "./importer";
+import { FILE_PICKER_ACCEPT, importSources, listSourceFiles, readVaultSources, shouldShowReport, summarize, type ImportReport, type ParserRuntime, type SourceFile } from "./importer";
 import { obsidianRuntime } from "./runtime";
 import { sanitizeSettings, type HighlightsHubSettings } from "./settings";
 import { FolderSuggestModal, HighlightsHubSettingTab, ReportModal } from "./ui";
@@ -50,9 +50,7 @@ export default class HighlightsHubPlugin extends Plugin {
       const report = await importSources(this.app, this.settings, files, this.runtime);
       const summary = summarize(report);
       new Notice(summary);
-      if (report.failed.length || report.unsupported.length || report.warnings.some((w) => w.kind !== "clipping-limit") || report.formats.includes("kindle-pdf") || report.hiddenByClippingLimit) {
-        new ReportModal(this.app, report, summary).open();
-      }
+      if (shouldShowReport(report)) new ReportModal(this.app, report, summary).open();
       return report;
     } catch (e) {
       new Notice(`Import failed: ${e instanceof Error ? e.message : String(e)}`);

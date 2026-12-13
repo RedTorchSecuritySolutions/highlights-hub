@@ -199,3 +199,14 @@ export function summarize(r: ImportReport): string {
   if (r.failed.length) parts.push(`${r.failed.length} failed`);
   return `Highlights imported: ${parts.join(", ")}.`;
 }
+
+/**
+ * Open the detailed report only when it tells the user something: a failure, or
+ * new content that came with caveats (beta PDF, warnings, unsupported files,
+ * clipping-limit gaps). A no-op re-sync just shows the one-line notice.
+ */
+export function shouldShowReport(r: ImportReport): boolean {
+  if (r.failed.length) return true;
+  const changed = r.added > 0 || r.created.length > 0 || r.updated.length > 0;
+  return changed && (r.unsupported.length > 0 || r.formats.includes("kindle-pdf") || r.hiddenByClippingLimit > 0 || r.warnings.some((w) => w.kind !== "clipping-limit"));
+}

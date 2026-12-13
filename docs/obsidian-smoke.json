@@ -1,0 +1,88 @@
+{
+  "obsidianDir": "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian/obsidian-1.15.1-arm64",
+  "pass": true,
+  "appVersion": "1.15.1",
+  "enable": {
+    "loaded": true,
+    "manifest": {
+      "id": "highlights-hub",
+      "name": "Highlights Hub",
+      "version": "0.1.0",
+      "minAppVersion": "1.5.7",
+      "description": "Import Kindle, Kobo and KOReader highlights into book notes. Re-imports add only new highlights and keep your edits. Works offline.",
+      "author": "Reese",
+      "isDesktopOnly": false,
+      "dir": ".obsidian/plugins/highlights-hub"
+    },
+    "commands": [
+      "highlights-hub:import-files",
+      "highlights-hub:import-folder",
+      "highlights-hub:resync"
+    ]
+  },
+  "import": {
+    "files": 21,
+    "parsed": 20,
+    "books": 25,
+    "added": 57,
+    "created": 25,
+    "failed": [],
+    "unsupported": [
+      "Exports/kindle-clippings/kindletools-malformed.txt"
+    ],
+    "formats": [
+      "kindle-clippings",
+      "kindle-html",
+      "kindle-pdf",
+      "kobo",
+      "koreader-json",
+      "koreader-lua"
+    ]
+  },
+  "resync": {
+    "added": 0,
+    "created": 0,
+    "updated": 0,
+    "unchanged": 25
+  },
+  "requestsDuringImport": [
+    "GET app://obsidian.md/lib/pdfjs/pdf.min.mjs",
+    "GET app://obsidian.md/lib/pdfjs/pdf.worker.min.mjs",
+    "GET app://obsidian.md/lib/pdfjs/pdf.worker.min.mjs"
+  ],
+  "vault": {
+    "notes": 25,
+    "sampleNote": "---\ntitle: \"Pride and Prejudice\"\nauthor: \"Jane Austen\"\nauthor_raw: \"Austen, Jane\"\nsource: \"kindle-clippings\"\ntags:\n  - \"books\"\n---\n\n# Pride and Prejudice\n\nby Jane Austen\n\n<!-- highlights-hub:start -->\n<!-- hh-book:84369427725bb858 -->\n<!-- hh-limit:1:330-331 -->\n> [!warning] 1 highlight hidden by the publisher clipping limit (location 330-331)\n\n<!-- hh:491089c22cfdcf5d t:86473210fd8c916b s:loc -->\n> It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.\n\n**Note:** The famous opening line. Irony.\n\n*p. 1 · loc. 7-9 · 2017-03-05*\n\n<!-- hh:cedfe90d2181f3a9 t:cf651b908d657bee s:loc -->\n> I could easily forgive his pride, if he had not mortified mine.\n\n*p. 5 · loc. 77-78 · 2017-03-06*\n\n<!-- hh:8e3346a31ac75137 t:51378983b227b876 s:page -->\n> Happiness in marriage is entirely a matter of chance.\n\n**Note:** Charlotte's pragmatism, the note continues on the next page.\n\n*p. 31*\n\n<!-- hh:fdd8ea8304a67ece t:20ac0494959ae5da s:page -->\n**Note:** A standalone note with no highlight.\n\n*p. 61*\n\n<!-- hh:a43d85aff3c0bcb0 t:3c7ce0e0406629f7 s:page -->\n> Vanity and pride are different things, though the words are often used synonymously. A",
+    "pdfNote": null
+  },
+  "settingsOpen": {
+    "ok": true,
+    "tab": true,
+    "active": "highlights-hub"
+  },
+  "settingsText": [
+    "Output folder",
+    "File name pattern",
+    "Source folder for re-sync",
+    "Templates",
+    "Note template",
+    "Highlight template",
+    "Reset templates",
+    "Supported exports"
+  ],
+  "pages": [
+    "app://obsidian.md/index.html",
+    "about:blank"
+  ],
+  "consoleErrorsSample": [
+    "2026-12-13 04:37:09 Loaded main app package /home/ubuntu/workspace/product/highlights-hub/.cache/obsidian/obsidian-1.15.1-arm64/resources/obsidian.asar",
+    "Ignored: Error: ENOENT: no such file or directory, open '/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/home/.config/obsidian/hhsmoke0000000001.json'"
+  ],
+  "screenshots": [
+    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/1-after-enable.png",
+    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/2-import-report.png",
+    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/3-note.png",
+    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/3b-note-reading.png",
+    "/home/ubuntu/workspace/product/highlights-hub/.cache/obsidian-smoke/4-settings.png"
+  ]
+}

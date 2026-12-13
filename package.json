@@ -15,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "fixtures": "node scripts/make-kobo-fixture.mjs && node scripts/make-kindle-pdf-fixture.mjs",
-    "check:web-network": "npm run build -w packages/web && npm run check:network -w packages/web"
+    "check:web-network": "npm run build -w packages/web && npm run check:network -w packages/web",
+    "smoke:obsidian": "npm run build -w packages/obsidian-plugin && node scripts/obsidian-smoke.mjs"
   },
   "engines": {
     "node": ">=20"

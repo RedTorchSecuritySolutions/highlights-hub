@@ -84,6 +84,8 @@ describe("import every fixture through the Vault API", () => {
     expect(r.updated).toEqual([]);
     expect(r.unchanged.length).toBe(before.size);
     for (const [n, t] of before) expect(app.vault.text(n)).toBe(t);
+    // A no-op re-sync shows only the notice, not the report modal.
+    expect(Modal.opened.filter((m) => m instanceof ReportModal)).toHaveLength(1);
   });
 
   it("re-sync keeps user edits and appends only new highlights", async () => {
