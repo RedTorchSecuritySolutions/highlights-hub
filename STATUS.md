@@ -58,7 +58,7 @@ Date: 2026-12-13. Scope: plan days 7-11 of `~/workspace/product/shortlist.md` (O
   - pdf.js runs its worker on the main thread (bundled) and the sql.js WASM is inlined, so nothing is fetched after load.
   - Kindle PDF is marked BETA in the format list, with a "send us a failing file" note shown when a PDF is converted.
 - **Hardening** (`core/test/hardening.test.ts`):
-  - Size: a 6,000-highlight clippings library (51 books, one with 5,000). Measured parse, render, idempotent re-merge and combine; each step has a 3-5 s budget, and the whole file runs in about 2 s. Also 5,000-entry HTML, KOReader JSON and Kobo DB inputs.
+  - Size: a 6,000-highlight clippings library (51 books, one with 5,000). Measured parse, render, idempotent re-merge and combine; each step has a 3-5 s budget; the 6,000-clipping parse test takes about 1 s and the whole hardening file about 5.5 s. Also 5,000-entry HTML, KOReader JSON and Kobo DB inputs.
   - Fuzzing: 400 seeded mutations of text fixtures (each resolves, or throws an `Error`, in under 2 s), 24 mutated SQLite/PDF files, 50 random-garbage files, a 100k-deep Lua table and Lua code injection.
   - Unicode: NFC/NFD hash equality; Hebrew, Arabic, CJK and emoji round trips; zero-width and soft-hyphen folding.
   - Duplicate books: spelling variants merge, the same title with different authors stays separate, a repeated file in one batch adds nothing twice.

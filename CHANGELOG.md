@@ -31,7 +31,7 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 - `manifest.json` and `versions.json` moved to the repository root.
 
 ### Fixed
-- Kindle My Clippings dedupe no longer re-normalises every pair (large single-book libraries parse in well under a second).
+- Kindle My Clippings dedupe no longer re-normalises every pair (a 6,000-highlight library parses in about 1 s).
 
 ## [0.0.1] - 2026-12-13 (internal)
 
