@@ -43,6 +43,10 @@ describe("dist/main.js", () => {
       expect(code, String(bad)).not.toMatch(bad);
     }
     expect(code.length).toBeLessThan(1024 * 1024);
+    // Regex lookbehind breaks on iOS < 16.4 (Obsidian mobile guideline).
+    expect(code).not.toMatch(/\(\?<[=!]/);
+    // No global `app` (guideline: use this.app).
+    expect(code).not.toMatch(/\bwindow\.app\b/);
   });
 
   it("loads and imports every fixture from a vault folder, then re-syncs as a no-op", async () => {
@@ -64,8 +68,9 @@ describe("dist/main.js", () => {
 });
 
 describe("release metadata", () => {
-  const manifest = JSON.parse(readFileSync(join(PKG, "manifest.json"), "utf8"));
-  const versions = JSON.parse(readFileSync(join(PKG, "versions.json"), "utf8"));
+  // The community directory reads manifest.json (and Obsidian reads versions.json) at the repository root.
+  const manifest = JSON.parse(readFileSync(join(ROOT, "manifest.json"), "utf8"));
+  const versions = JSON.parse(readFileSync(join(ROOT, "versions.json"), "utf8"));
   const pkg = JSON.parse(readFileSync(join(PKG, "package.json"), "utf8"));
 
   it("manifest follows the community plugin rules", () => {
@@ -81,5 +86,6 @@ describe("release metadata", () => {
   it("versions.json maps the current version to minAppVersion; package.json agrees", () => {
     expect(versions[manifest.version]).toBe(manifest.minAppVersion);
     expect(pkg.version).toBe(manifest.version);
+    expect(JSON.parse(readFileSync(join(PKG, "dist/manifest.json"), "utf8"))).toEqual(manifest);
   });
 });

@@ -25,6 +25,7 @@ await build({
   logLevel: "info",
 });
 
-copyFileSync("manifest.json", "dist/manifest.json");
+// manifest.json and versions.json live at the repository root (the directory reads them there).
+copyFileSync("../../manifest.json", "dist/manifest.json");
 copyFileSync("styles.css", "dist/styles.css");
 console.log(`dist/main.js ${(statSync("dist/main.js").size / 1024).toFixed(1)} kB (release folder: dist/)`);
