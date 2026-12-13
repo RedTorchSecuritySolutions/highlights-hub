@@ -10,7 +10,11 @@
  * Steps: copy dist/ into <vault>/.obsidian/plugins/highlights-hub, copy fixtures to
  * <vault>/Exports, start Obsidian, enable the plugin, run importFolder + resync through
  * the plugin instance, record network requests made during the import, open the
- * settings tab and take screenshots. Prints a JSON summary; exit 0 = pass.
+ * settings tab and take screenshots. Also checks marker syntax: every new note uses
+ * Obsidian %% markers, a note converted to HTML-comment markers (web converter / 0.x
+ * output) keeps them on re-sync. Records which marker lines Live Preview displays
+ * (observation only: Obsidian shows comments of both syntaxes, dimmed, in Editing view).
+ * Prints a JSON summary; exit 0 = pass.
  */
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -105,6 +109,38 @@ try {
   recording = false;
   result.requestsDuringImport = requests;
 
+  // Marker syntax in the real app.
+  result.markers = await page.evaluate(async () => {
+    const HTML_ANY = /<!--\s*(highlights-hub:|hh:|hh-book:|hh-limit:)/;
+    const OBS_ANY = /%% (highlights-hub:|hh:|hh-book:|hh-limit:)/;
+    const syntaxOf = (t) => (HTML_ANY.test(t) && OBS_ANY.test(t) ? "mixed" : HTML_ANY.test(t) ? "html" : OBS_ANY.test(t) ? "obsidian" : "none");
+    const notes = window.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith("Highlights/"));
+    const counts = {};
+    for (const f of notes) {
+      const s = syntaxOf(await window.app.vault.read(f));
+      counts[s] = (counts[s] ?? 0) + 1;
+    }
+    // Simulate a note made by the web converter (or plugin 0.x): HTML markers, last highlight missing.
+    const p = window.app.plugins.plugins["highlights-hub"];
+    let legacy = null;
+    for (const f of notes) {
+      if (f.basename.startsWith("Pride and Prejudice")) continue;
+      const t = await window.app.vault.read(f);
+      if ((t.match(/%% hh:/g) ?? []).length < 2) continue;
+      const html = t.replace(/%% ((?:highlights-hub|hh|hh-book|hh-limit):[^\n]*?) %%/g, "<!-- $1 -->");
+      const lastEntry = html.lastIndexOf("<!-- hh:");
+      const end = html.indexOf("<!-- highlights-hub:end -->");
+      const trimmed = html.slice(0, lastEntry) + html.slice(end);
+      await window.app.vault.modify(f, trimmed);
+      const r = await p.resync();
+      const after = await window.app.vault.read(f);
+      const r2 = await p.resync();
+      legacy = { path: f.path, before: syntaxOf(trimmed), added: r.added, updated: r.updated, after: syntaxOf(after), restoredEntries: (after.match(/<!-- hh:/g) ?? []).length === (html.match(/<!-- hh:/g) ?? []).length, secondResyncAdded: r2.added, secondResyncUpdated: r2.updated.length };
+      break;
+    }
+    return { syntaxCounts: counts, legacy };
+  });
+
   result.vault = await page.evaluate(async () => {
     const notes = window.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith("Highlights/"));
     const pdfNote = notes.find((f) => f.basename.startsWith("The Pragmatic Reader") || f.basename.includes("Notebook")) ?? null;
@@ -128,10 +164,42 @@ try {
     if (f) await window.app.workspace.getLeaf().openFile(f);
   });
   await sleep(1500);
-  await page.screenshot({ path: join(WORK, "3-note.png") });
+  // Live Preview explicitly (mode "source" with source:false), cursor parked at the top.
+  const livePreviewCheck = async () => {
+    await page.evaluate(async () => {
+      const leaf = window.app.workspace.activeLeaf;
+      await leaf.setViewState({ type: "markdown", state: { ...leaf.getViewState().state, mode: "source", source: false } });
+      leaf.view.editor?.setCursor({ line: 0, ch: 0 });
+      leaf.view.editor?.blur?.();
+      document.activeElement?.blur?.();
+    });
+    await sleep(1200);
+    return page.evaluate(() => {
+      const view = window.app.workspace.activeLeaf.view;
+      const root = view.containerEl.querySelector(".markdown-source-view");
+      const lines = [...view.containerEl.querySelectorAll(".cm-content .cm-line")];
+      const visible = lines.map((l) => l.innerText).filter((t) => /highlights-hub:|hh:[0-9a-f]|hh-book:|hh-limit:|%%|<!--/.test(t));
+      return {
+        file: view.file?.path ?? null,
+        livePreview: !!root?.classList.contains("is-live-preview"),
+        renderedLines: lines.length,
+        calloutRendered: !!view.containerEl.querySelector(".cm-content .callout"),
+        visibleMarkerLines: visible,
+      };
+    });
+  };
+  result.livePreview = await livePreviewCheck();
+  await page.screenshot({ path: join(WORK, "3-note-live-preview.png") });
   await page.evaluate(() => window.app.workspace.activeLeaf?.setViewState({ type: "markdown", state: { ...window.app.workspace.activeLeaf.getViewState().state, mode: "preview" } }));
   await sleep(1000);
   await page.screenshot({ path: join(WORK, "3b-note-reading.png") });
+  // For comparison: the legacy HTML-marker note in Live Preview (markers show as dimmed lines).
+  if (result.markers.legacy) {
+    await page.evaluate(async (path) => window.app.workspace.getLeaf().openFile(window.app.vault.getAbstractFileByPath(path)), result.markers.legacy.path);
+    await sleep(1000);
+    result.livePreviewLegacyHtml = await livePreviewCheck();
+    await page.screenshot({ path: join(WORK, "3c-legacy-html-live-preview.png") });
+  }
   result.settingsOpen = await page.evaluate(() => {
     try {
       window.app.commands.executeCommandById("app:open-settings");
@@ -159,6 +227,16 @@ try {
     result.import.formats.includes("kobo") &&
     result.resync.added === 0 &&
     result.resync.updated === 0 &&
+    JSON.stringify(Object.keys(result.markers.syntaxCounts)) === JSON.stringify(["obsidian"]) &&
+    result.markers.legacy?.before === "html" &&
+    result.markers.legacy.after === "html" &&
+    result.markers.legacy.added >= 1 &&
+    result.markers.legacy.restoredEntries &&
+    result.markers.legacy.secondResyncAdded === 0 &&
+    result.markers.legacy.secondResyncUpdated === 0 &&
+    result.livePreview.livePreview &&
+    result.livePreview.renderedLines > 0 &&
+    result.livePreview.calloutRendered &&
     result.settingsText.includes("Output folder") &&
     result.requestsDuringImport.filter((r) => !/^\w+ (blob|data|app|capacitor):/.test(r)).length === 0;
 } catch (e) {
@@ -172,6 +250,6 @@ try {
     process.kill(-proc.pid, "SIGTERM");
   } catch {}
 }
-result.screenshots = ["1-after-enable.png", "2-import-report.png", "3-note.png", "3b-note-reading.png", "4-settings.png"].map((n) => join(WORK, n)).filter(existsSync);
+result.screenshots = ["1-after-enable.png", "2-import-report.png", "3-note-live-preview.png", "3b-note-reading.png", "3c-legacy-html-live-preview.png", "4-settings.png"].map((n) => join(WORK, n)).filter(existsSync);
 console.log(JSON.stringify(result, null, 2));
 process.exit(result.pass ? 0 : 1);

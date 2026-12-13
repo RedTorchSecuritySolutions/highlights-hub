@@ -16,9 +16,12 @@
  *   <!-- highlights-hub:end -->
  *
  * Markers come in two equivalent syntaxes, read interchangeably:
- *   - "html":     `<!-- highlights-hub:start -->` (default; hidden by most Markdown previews)
- *   - "obsidian": `%% highlights-hub:start %%`  (Obsidian comments; hidden in Reading view
- *                  AND Live Preview, but printed as text by other Markdown apps)
+ *   - "html":     `<!-- highlights-hub:start -->` (default; hidden by Markdown renderers)
+ *   - "obsidian": `%% highlights-hub:start %%`  (Obsidian comments; printed as text by
+ *                  other Markdown apps)
+ * Inside Obsidian both behave the same: hidden in Reading view, shown as dimmed lines in
+ * Live Preview and Source mode (verified in Obsidian 1.15.1; the help page says comments
+ * are visible in Editing view).
  * The writer picks the syntax for new notes (`RenderOptions.markerSyntax`). An existing
  * note keeps the syntax it already uses: a merge never mixes syntaxes in one file.
  *

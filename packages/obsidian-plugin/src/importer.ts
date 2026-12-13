@@ -130,7 +130,7 @@ export async function parseSources(sources: SourceFile[], runtime: ParserRuntime
 /** Write (create or append-merge) one note per book. */
 export async function writeBooks(app: App, settings: HighlightsHubSettings, books: BookHighlights[], report: ImportReport): Promise<void> {
   const folder = normalizePath(settings.outputFolder.trim() || "/");
-  // New notes use Obsidian comments (hidden in Live Preview); existing notes keep their own marker syntax.
+  // New notes use Obsidian %% comments (product decision 2026-12-13); existing notes keep their own marker syntax.
   const opts = { noteTemplate: settings.noteTemplate, highlightTemplate: settings.highlightTemplate, markerSyntax: "obsidian" as const };
   if (folder !== "/") await ensureFolder(app, folder);
   const claimed = new Map<string, string>(); // path -> book key, this run

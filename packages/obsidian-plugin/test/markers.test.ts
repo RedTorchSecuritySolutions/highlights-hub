@@ -9,8 +9,7 @@ import { appWithFixtures, trapNetwork } from "./helpers";
 import type { App as ObsidianApp } from "obsidian";
 
 /**
- * Marker syntax in the plugin: new notes get Obsidian %% comments (hidden in Live
- * Preview); notes that already use HTML-comment markers (older plugin versions, or
+ * Marker syntax in the plugin: new notes get Obsidian %% comments; notes that already use HTML-comment markers (older plugin versions, or
  * the web converter) keep them. No file ever ends up with both.
  */
 
