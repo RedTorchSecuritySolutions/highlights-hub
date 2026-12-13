@@ -15,7 +15,6 @@
     "build": "node esbuild.config.mjs"
   },
   "dependencies": {
-    "node-html-parser": "^9.0.21",
     "pdfjs-dist": "^6.5.438",
     "sql.js": "^1.17.0"
   },
