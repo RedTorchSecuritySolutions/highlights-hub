@@ -1,0 +1,71 @@
+# Obsidian plugin release.
+#
+# Push a tag equal to the version in manifest.json (no "v" prefix), e.g.:
+#   git tag 1.0.0 && git push origin 1.0.0
+# The job checks the tag against manifest.json and versions.json, runs the tests,
+# builds the plugin and creates a DRAFT GitHub release with the three files the
+# Obsidian community directory requires as individual assets: main.js,
+# manifest.json and styles.css. Review the draft and publish it by hand; the
+# directory only sees published releases.
+name: release
+
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Tag must equal manifest.json version and appear in versions.json
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="$(node -p "require('./manifest.json').version")"
+          min_app="$(node -p "require('./manifest.json').minAppVersion")"
+          mapped="$(node -p "require('./versions.json')['${version}'] ?? ''")"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag '$tag' does not match manifest.json version '$version'. Obsidian requires them to be equal."
+            exit 1
+          fi
+          if [ "$mapped" != "$min_app" ]; then
+            echo "::error::versions.json must map $version to minAppVersion $min_app (found '$mapped')."
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build -w packages/obsidian-plugin
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="${GITHUB_REF_NAME}" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            /^## \[/ && on { exit }
+            on { print }
+          ' CHANGELOG.md > release-notes.md
+          test -s release-notes.md || echo "Highlights Hub ${GITHUB_REF_NAME}" > release-notes.md
+
+      - name: Create draft release with main.js, manifest.json, styles.css
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd packages/obsidian-plugin/dist
+          ls -l main.js manifest.json styles.css
+          gh release create "${GITHUB_REF_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes-file ../../../release-notes.md \
+            --draft \
+            main.js manifest.json styles.css

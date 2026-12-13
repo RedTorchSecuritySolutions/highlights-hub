@@ -2,9 +2,13 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/). Nothing has been released or published yet.
 
-## [0.1.0] - unreleased
+## [1.0.0] - unreleased
+
+First public release (0.1.0 was never released; its changes are folded in here).
 
 ### Added
+- Two marker syntaxes, read as equivalent: HTML comments (`<!-- highlights-hub:start -->`, `<!-- hh:... -->`) and Obsidian comments (`%% highlights-hub:start %%`, `%% hh:... %%`). The Obsidian plugin writes `%%` markers, which Obsidian hides in Reading view and Live Preview; the web converter writes HTML comments, because its notes may be opened in other Markdown apps. A note keeps the syntax it already has, so notes made by the web converter or by 0.x builds stay HTML when re-synced; one file never mixes both.
+- Release tooling: `.github/workflows/release.yml` (tag = manifest version; draft GitHub release with `main.js`, `manifest.json`, `styles.css`), `ci.yml`, and a disabled GitHub Pages workflow for the web converter.
 - Obsidian plugin (`packages/obsidian-plugin`, desktop and mobile):
   - commands: import highlights from files (system file picker), import every supported file from a vault folder, re-sync the source folder;
   - settings tab: output folder, file name pattern, note template, highlight template, re-sync source folder, reset templates;
@@ -22,6 +26,8 @@ All notable changes. Versions follow [Semantic Versioning](https://semver.org/).
 - Upstream fixture commit SHAs pinned in `fixtures/SOURCES.md` (re-downloaded and byte-compared).
 
 ### Changed
+- `%%` inside highlight text, notes, titles and chapters is written as `%&#37;`, so it cannot open an Obsidian comment that would hide the rest of the note.
+- All packages, `manifest.json` and `versions.json` are at 1.0.0 (`minAppVersion` 1.5.7).
 - Hash markers now carry a text key and location system: `<!-- hh:<hash> t:<text key> s:<system> -->`. Older `<!-- hh:<hash> -->` markers are still recognised.
 - KOReader exporter JSON dates are naive local time (were UTC), matching every other source.
 - The managed block is never re-sorted; new entries are appended at the end (documented and tested).

@@ -1,7 +1,7 @@
 {
   "name": "highlights-hub",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "license": "MIT",
   "description": "E-reader highlights (Kindle, Kobo, KOReader) to Markdown notes: core parser library, Obsidian plugin, web converter.",
   "type": "module",

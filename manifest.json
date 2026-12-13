@@ -1,7 +1,7 @@
 {
   "id": "highlights-hub",
   "name": "Highlights Hub",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "minAppVersion": "1.5.7",
   "description": "Import Kindle, Kobo and KOReader highlights into book notes. Re-imports add only new highlights and keep your edits. Works offline.",
   "author": "Reese",

@@ -1,0 +1,52 @@
+# Web converter on GitHub Pages. DISABLED.
+#
+# This workflow never runs on its own: it has no push trigger, and its jobs are
+# skipped unless the repository variable ENABLE_PAGES is set to "true".
+# To enable (see docs/launch/web-hosting.md):
+#   1. Settings > Pages > Source: "GitHub Actions".
+#   2. Settings > Secrets and variables > Actions > Variables: ENABLE_PAGES = true.
+#   3. Actions > pages > Run workflow (or add a push trigger below).
+# The site is the static build of packages/web (base "./", CSP in a <meta> tag,
+# no network after load), so it works under https://OWNER.github.io/highlights-hub/.
+name: pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ vars.ENABLE_PAGES == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -w packages/web
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: packages/web/dist
+
+  deploy:
+    if: ${{ vars.ENABLE_PAGES == 'true' }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

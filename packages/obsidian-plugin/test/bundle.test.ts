@@ -88,4 +88,16 @@ describe("release metadata", () => {
     expect(pkg.version).toBe(manifest.version);
     expect(JSON.parse(readFileSync(join(PKG, "dist/manifest.json"), "utf8"))).toEqual(manifest);
   });
+
+  it("every package, the core VERSION constant and the release workflow agree with the manifest version", () => {
+    for (const p of ["package.json", "packages/core/package.json", "packages/obsidian-plugin/package.json", "packages/web/package.json"]) {
+      const j = JSON.parse(readFileSync(join(ROOT, p), "utf8"));
+      expect([p, j.version]).toEqual([p, manifest.version]);
+      for (const dep of Object.entries({ ...j.dependencies }).filter(([k]) => k === "@highlights-hub/core")) expect(dep[1]).toBe(manifest.version);
+    }
+    expect(readFileSync(join(ROOT, "packages/core/src/index.ts"), "utf8")).toContain(`export const VERSION = "${manifest.version}";`);
+    expect(readFileSync(join(ROOT, "CHANGELOG.md"), "utf8")).toContain(`## [${manifest.version}]`);
+    // Obsidian requires the release tag to equal the manifest version (no "v" prefix); the workflow enforces it.
+    expect(readFileSync(join(ROOT, ".github/workflows/release.yml"), "utf8")).toMatch(/manifest\.json.*version/);
+  });
 });
