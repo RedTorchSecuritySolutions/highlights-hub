@@ -110,6 +110,6 @@ describe("release metadata", () => {
       author: manifest.author,
       description: manifest.description,
     });
-    expect(entry.repo).toBe("OWNER/highlights-hub");
+    expect(entry.repo).toBe("RedTorchSecuritySolutions/highlights-hub");
   });
 });

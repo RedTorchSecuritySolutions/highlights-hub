@@ -3,10 +3,10 @@
 # Push a tag equal to the version in manifest.json (no "v" prefix), e.g.:
 #   git tag 1.0.0 && git push origin 1.0.0
 # The job checks the tag against manifest.json and versions.json, runs the tests,
-# builds the plugin and creates a DRAFT GitHub release with the three files the
+# builds the plugin and creates a published GitHub release with the three files the
 # Obsidian community directory requires as individual assets: main.js,
-# manifest.json and styles.css. Review the draft and publish it by hand; the
-# directory only sees published releases.
+# manifest.json and styles.css. Published directly: the maintainer pushes with a
+# deploy key, which cannot publish drafts.
 name: release
 
 on:
@@ -57,7 +57,7 @@ jobs:
           ' CHANGELOG.md > release-notes.md
           test -s release-notes.md || echo "Highlights Hub ${GITHUB_REF_NAME}" > release-notes.md
 
-      - name: Create draft release with main.js, manifest.json, styles.css
+      - name: Create release with main.js, manifest.json, styles.css
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -67,5 +67,4 @@ jobs:
             --repo "${GITHUB_REPOSITORY}" \
             --title "${GITHUB_REF_NAME}" \
             --notes-file ../../../release-notes.md \
-            --draft \
             main.js manifest.json styles.css
