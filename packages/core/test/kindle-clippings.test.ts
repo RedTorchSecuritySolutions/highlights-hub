@@ -46,6 +46,14 @@ describe("Kindle My Clippings.txt: English, edge cases (synthetic: CRLF, BOM, ex
     expect(w).toHaveLength(1);
     expect(w[0]!.book).toBe("Pride and Prejudice");
     expect(w[0]!.location).toBe("330-331");
+    expect(bookByTitle(r, "Pride and Prejudice").clippingLimit).toEqual({ count: 1, locations: ["330-331"] });
+  });
+
+  it("keeps a book whose only entries hit the clipping limit, so the note can show the callout", () => {
+    const only = parseKindleClippings("Locked Book (Doe, Jane)\n- Your Highlight on Location 10-11 | Added on Monday, March 6, 2017 7:15:00 AM\n\n<You have reached the clipping limit for this item>\n==========\n");
+    expect(only.books).toHaveLength(1);
+    expect(only.books[0]!.highlights).toHaveLength(0);
+    expect(only.books[0]!.clippingLimit).toEqual({ count: 1, locations: ["10-11"] });
   });
 
   it("reads the pre-2013 'Highlight Loc. 1234-36' format and expands abbreviated ranges", () => {

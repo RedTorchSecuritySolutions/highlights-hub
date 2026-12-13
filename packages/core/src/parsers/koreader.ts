@@ -6,10 +6,13 @@
  *        KOReader's auto-generated "Page N ... @ YYYY-MM-DD hh:mm:ss" text)
  *  - `parseKOReaderJson`: Exporter plugin JSON (single document or `{ documents: [...] }`).
  *
- * Hash anchor = chapter title (not page: KOReader page numbers change with font/layout),
- * so the JSON and Lua exports of the same highlight produce the same hash.
+ * Hash anchor = chapter title (not page: KOReader page numbers change with font/layout)
+ * plus an occurrence index for repeated identical text in one chapter, so the JSON
+ * and Lua exports of the same highlight produce the same hash. JSON `time` (Unix
+ * seconds) is converted to naive local time like every other source.
  */
 import { highlightHash } from "../hash.js";
+import { normalizeText } from "../normalize.js";
 import type { Highlight, ParseResult, ParseWarning } from "../model.js";
 import { BookCollector, cleanMultiline, compact } from "../util/collect.js";
 import { fromUnixSeconds, normalizeIsoish } from "../util/dates.js";
@@ -32,10 +35,23 @@ function baseName(path: string | undefined): string | undefined {
   return file.replace(/\.[^.]+$/, "") || undefined;
 }
 
-function makeHighlight(book: { title: string; author: string }, f: Omit<Highlight, "hash">): Highlight {
+/**
+ * Hash anchor = chapter, plus an occurrence index when the same text appears
+ * more than once in the same chapter (first occurrence: plain chapter, so its
+ * hash is unchanged; later ones: chapter + "#n"). Lua sidecars and the
+ * exporter JSON list highlights in reading order, so both get the same index.
+ */
+type Occurrences = Map<string, number>;
+
+function makeHighlight(book: { title: string; author: string }, f: Omit<Highlight, "hash">, seen: Occurrences): Highlight {
   const text = cleanMultiline(f.text);
   const note = f.note ? cleanMultiline(f.note) : undefined;
-  return compact<Highlight>({ ...f, text, note, hash: highlightHash(book, text, f.chapter ?? "") });
+  const chapter = f.chapter ?? "";
+  const key = `${normalizeText(chapter)}\u241F${normalizeText(text)}`;
+  const n = seen.get(key) ?? 0;
+  seen.set(key, n + 1);
+  const anchor = n === 0 ? chapter : `${chapter}\u241F#${n}`;
+  return compact<Highlight>({ ...f, text, note, hash: highlightHash(book, text, anchor) });
 }
 
 export function parseKOReaderLua(source: string, opts: { fileName?: string } = {}): ParseResult {
@@ -49,6 +65,7 @@ export function parseKOReaderLua(source: string, opts: { fileName?: string } = {
   const author = joinAuthors(str(custom["authors"]) ?? str(doc["authors"]) ?? str(stats["authors"]));
   const book = { title, author };
   const out: Highlight[] = [];
+  const seen: Occurrences = new Map();
 
   if (isTable(root["annotations"])) {
     for (const a of luaArray(root["annotations"])) {
@@ -65,7 +82,7 @@ export function parseKOReaderLua(source: string, opts: { fileName?: string } = {
           page: str(a["pageno"]) ?? (typeof a["page"] === "number" ? String(a["page"]) : undefined),
           color: str(a["color"])?.toLowerCase(),
           date: normalizeIsoish(str(a["datetime"])),
-        }),
+        }, seen),
       );
     }
   } else if (isTable(root["highlight"])) {
@@ -90,7 +107,7 @@ export function parseKOReaderLua(source: string, opts: { fileName?: string } = {
             page: /^\d+$/.test(page) ? page : undefined,
             color: str(h["color"])?.toLowerCase(),
             date: normalizeIsoish(str(h["datetime"])),
-          }),
+          }, seen),
         );
       }
     }
@@ -126,6 +143,7 @@ export function parseKOReaderJson(source: string): ParseResult {
     const title = str(d.title) ?? baseName(str(d.file)) ?? "Untitled";
     const author = joinAuthors(str(d.author));
     const book = { title, author };
+    const seen: Occurrences = new Map();
     for (const e of Array.isArray(d.entries) ? d.entries : []) {
       if (e.sort === "bookmark") continue;
       const text = str(e.text);
@@ -140,7 +158,7 @@ export function parseKOReaderJson(source: string): ParseResult {
           page: str(e.page),
           color: str(e.color)?.toLowerCase(),
           date: typeof e.time === "number" ? fromUnixSeconds(e.time) : undefined,
-        }),
+        }, seen),
       );
     }
   }

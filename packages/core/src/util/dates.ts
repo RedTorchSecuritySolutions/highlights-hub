@@ -78,8 +78,15 @@ export function normalizeIsoish(input: string | undefined | null): string | unde
   return `${m[1]}-${m[2]}-${m[3]}T${m[4] ?? "00"}:${m[5] ?? "00"}:${m[6] ?? "00"}`;
 }
 
-/** Unix seconds to local-time-free UTC "YYYY-MM-DDTHH:mm:ss". */
+/**
+ * Unix seconds to naive local "YYYY-MM-DDTHH:mm:ss" (no zone suffix), in the
+ * time zone of the device running the import. Every other source (clippings,
+ * Kobo, KOReader Lua) already records naive local wall-clock time, so all
+ * dates share one form. See README "Dates".
+ */
 export function fromUnixSeconds(sec: number | undefined): string | undefined {
   if (sec === undefined || !Number.isFinite(sec)) return undefined;
-  return new Date(sec * 1000).toISOString().slice(0, 19);
+  const d = new Date(sec * 1000);
+  if (Number.isNaN(d.getTime())) return undefined;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }

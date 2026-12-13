@@ -4,22 +4,33 @@
  * A book note = YAML frontmatter + user-editable text + one managed block:
  *
  *   <!-- highlights-hub:start -->
- *   <!-- hh:<hash> -->
+ *   <!-- hh-book:<book key> -->
+ *   <!-- hh-limit:<count>:<locations> -->          (only with clipping-limit placeholders)
+ *   > [!warning] N highlights hidden by the publisher clipping limit (locations ...)
+ *
+ *   <!-- hh:<hash> t:<text key> s:<location system> -->
  *   > highlight ...
  *
- *   <!-- hh:<hash> -->
+ *   <!-- hh:<hash> t:<text key> s:<location system> -->
  *   ...
  *   <!-- highlights-hub:end -->
  *
- * Re-import (`mergeNote`) only inserts entries whose hash marker is not already
- * present anywhere in the note, directly before the end marker. Nothing else in
- * the file is modified: not the frontmatter, not user text, not existing entries.
+ * Re-import (`mergeNote`) only inserts entries that are not already present
+ * anywhere in the note (same hash, or same normalised text from a different
+ * location system), directly before the end marker. The block is never re-sorted.
+ * Nothing else in the file is modified: not the frontmatter, not user text, not
+ * existing entries. The only managed text that can change is the clipping-limit
+ * callout (its count and locations are updated when a new export reports more).
  */
-import type { Book, BookHighlights, Highlight } from "../model.js";
+import { bookKey, DedupeIndex, locationSystem, mergeClippingLimits, textKey } from "../combine.js";
+import type { Book, BookHighlights, ClippingLimit, Highlight, LocationSystem } from "../model.js";
+import { displayAuthor } from "../normalize.js";
 
 export const BLOCK_START = "<!-- highlights-hub:start -->";
 export const BLOCK_END = "<!-- highlights-hub:end -->";
-const MARKER_RE = /<!-- hh:([0-9a-f]{16}) -->/g;
+const MARKER_RE = /<!-- hh:([0-9a-f]{16})(?: t:([0-9a-f]{16}) s:([a-z]+))? -->/g;
+const BOOK_MARKER_RE = /<!-- hh-book:([0-9a-f]{16}) -->/;
+const LIMIT_REGION_RE = /<!-- hh-limit:(\d+):([^\s>]*) -->\r?\n(?:>[^\n]*(?:\r?\n|$))*/;
 
 export type TemplateValue = string | number | boolean | undefined | null;
 export type TemplateContext = Record<string, TemplateValue>;
@@ -76,13 +87,14 @@ export interface RenderOptions {
 
 export const DEFAULT_NOTE_TEMPLATE = "{{#frontmatter}}{{frontmatter}}\n{{/frontmatter}}# {{title}}\n\n{{#author}}by {{author}}\n\n{{/author}}{{highlights}}\n";
 export const DEFAULT_HIGHLIGHT_TEMPLATE = "{{quote}}{{#note}}\n\n**Note:** {{note}}{{/note}}{{#meta}}\n\n*{{meta}}*{{/meta}}";
-export const DEFAULT_FRONTMATTER: FrontmatterSpec = { title: "{{title}}", author: "{{author}}", source: "{{source}}", tags: ["books"] };
+export const DEFAULT_FRONTMATTER: FrontmatterSpec = { title: "{{title}}", author: "{{author}}", author_raw: "{{author_raw}}", source: "{{source}}", tags: ["books"] };
 
 /** Keep user content from forging block or hash markers. */
 const neutralise = (s: string | undefined) => (s === undefined ? undefined : s.replace(/<!--/g, "&lt;!--"));
 
+/** Book template vars: title, author (display form, "First Last"), author_raw (as exported), source. */
 function bookContext(book: Book): TemplateContext {
-  return { title: neutralise(book.title), author: neutralise(book.author), source: book.source };
+  return { title: neutralise(book.title), author: neutralise(displayAuthor(book.author)), author_raw: neutralise(book.author), source: book.source };
 }
 
 function highlightContext(h: Highlight): TemplateContext {
@@ -104,18 +116,48 @@ function highlightContext(h: Highlight): TemplateContext {
   };
 }
 
-export function renderHighlight(h: Highlight, opts: RenderOptions = {}): string {
+export function hashMarker(h: Highlight, system: LocationSystem): string {
+  return `<!-- hh:${h.hash} t:${textKey(h)} s:${system} -->`;
+}
+
+export function renderHighlight(h: Highlight, opts: RenderOptions = {}, system: LocationSystem = locationSystem(h, h.origin ?? "kindle-clippings")): string {
   const body = renderTemplate(opts.highlightTemplate ?? DEFAULT_HIGHLIGHT_TEMPLATE, highlightContext(h)).trim();
-  return `<!-- hh:${h.hash} -->\n${body}`;
+  return `${hashMarker(h, system)}\n${body}`;
 }
 
-function renderEntries(hs: Highlight[], opts: RenderOptions): string {
-  return hs.map((h) => `${renderHighlight(h, opts)}\n\n`).join("");
+function renderEntries(hs: Highlight[], source: Book["source"], opts: RenderOptions): string {
+  return hs.map((h) => `${renderHighlight(h, opts, locationSystem(h, source))}\n\n`).join("");
 }
 
-function uniqueByHash(hs: Highlight[]): Highlight[] {
-  const seen = new Set<string>();
-  return hs.filter((h) => (seen.has(h.hash) ? false : (seen.add(h.hash), true)));
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+/** The clipping-limit callout region (marker line + callout line, no trailing blank line). */
+export function renderClippingLimit(cl: ClippingLimit, eol = "\n"): string {
+  const locs = cl.locations.map((l) => neutralise(l)!.replace(/[\r\n]/g, " "));
+  const where = locs.length ? ` (${plural(locs.length, "location", "locations")} ${locs.join(", ")})` : "";
+  const marker = `<!-- hh-limit:${cl.count}:${cl.locations.map(encodeURIComponent).join(",")} -->`;
+  const callout = `> [!warning] ${cl.count} ${plural(cl.count, "highlight", "highlights")} hidden by the publisher clipping limit${where}`;
+  return `${marker}${eol}${callout}${eol}`;
+}
+
+function parseClippingLimit(content: string): { cl: ClippingLimit; index: number; length: number } | undefined {
+  const m = LIMIT_REGION_RE.exec(content);
+  if (!m) return undefined;
+  const locations = m[2] ? m[2].split(",").filter(Boolean).map((l) => { try { return decodeURIComponent(l); } catch { return l; } }) : [];
+  return { cl: { count: Number(m[1]), locations }, index: m.index, length: m[0].length };
+}
+
+const sameLimit = (a: ClippingLimit | undefined, b: ClippingLimit | undefined) =>
+  !!a && !!b && a.count === b.count && a.locations.length === b.locations.length && a.locations.every((l, i) => l === b.locations[i]);
+
+/** Book identity key recorded in a note (`<!-- hh-book:… -->`), if any. Hosts use it to detect file-name collisions. */
+export function noteBookKey(content: string): string | undefined {
+  return BOOK_MARKER_RE.exec(content)?.[1];
+}
+
+function blockHeader(bh: BookHighlights, eol = "\n"): string {
+  const limit = bh.clippingLimit && bh.clippingLimit.count > 0 ? renderClippingLimit(bh.clippingLimit, eol) + eol : "";
+  return `<!-- hh-book:${bookKey(bh.book)} -->${eol}${limit}`;
 }
 
 export function renderNote(bh: BookHighlights, opts: RenderOptions = {}): string {
@@ -126,14 +168,20 @@ export function renderNote(bh: BookHighlights, opts: RenderOptions = {}): string
   const fm = fmSpec
     ? toYamlFrontmatter(Object.fromEntries(Object.entries(fmSpec).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => renderTemplate(x, ctx)) : renderTemplate(v, ctx)])))
     : "";
-  const block = `${BLOCK_START}\n${renderEntries(uniqueByHash(bh.highlights), opts)}${BLOCK_END}`;
+  const hs = dedupeForNote(bh, new DedupeIndex());
+  const block = `${BLOCK_START}\n${blockHeader(bh)}${renderEntries(hs, bh.book.source, opts)}${BLOCK_END}`;
   // Substitute the block last so its content is never template-expanded.
   const [before, after] = renderTemplate(tpl.replace(/\{\{\s*highlights\s*\}\}/, "\u0000HH\u0000"), { ...ctx, frontmatter: fm }).split("\u0000HH\u0000");
   return `${before ?? ""}${block}${after ?? ""}`;
 }
 
+function dedupeForNote(bh: BookHighlights, index: DedupeIndex): Highlight[] {
+  return bh.highlights.filter((h) => index.offer(h, locationSystem(h, bh.book.source)));
+}
+
+/** File name for a book note. Pattern vars: title, author (display form), author_raw, source. */
 export function renderFileName(book: Book, pattern = "{{title}} - {{author}}"): string {
-  const raw = renderTemplate(pattern, { title: book.title, author: book.author, source: book.source });
+  const raw = renderTemplate(pattern, { title: book.title, author: displayAuthor(book.author), author_raw: book.author, source: book.source });
   const clean = raw
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .replace(/:/g, " - ")
@@ -154,31 +202,53 @@ export interface MergeResult {
   content: string;
   added: number;
   skipped: number;
+  /** True when the clipping-limit callout was added or its count/locations changed. */
+  limitUpdated?: boolean;
 }
 
-/** Create (existing === undefined) or update a book note. Append-only inside the managed block. */
+/** Create (existing === undefined) or update a book note. Append-only inside the managed block; never re-sorts. */
 export function mergeNote(existing: string | undefined, bh: BookHighlights, opts: RenderOptions = {}): MergeResult {
-  const incoming = uniqueByHash(bh.highlights);
   if (existing === undefined) {
-    return { content: renderNote(bh, opts), added: incoming.length, skipped: bh.highlights.length - incoming.length };
+    const n = dedupeForNote(bh, new DedupeIndex()).length;
+    return { content: renderNote(bh, opts), added: n, skipped: bh.highlights.length - n, limitUpdated: !!bh.clippingLimit?.count };
   }
-  const present = extractHashes(existing);
-  const fresh = incoming.filter((h) => !present.has(h.hash));
-  if (!fresh.length) return { content: existing, added: 0, skipped: bh.highlights.length };
+  const index = new DedupeIndex();
+  for (const m of existing.matchAll(MARKER_RE)) index.addKnown(m[1]!, m[2], m[3]);
+  const fresh = dedupeForNote(bh, index);
+
+  const oldLimit = parseClippingLimit(existing);
+  const newLimit = bh.clippingLimit?.count ? mergeClippingLimits(oldLimit?.cl, bh.clippingLimit) : undefined;
+  const limitChanged = !!newLimit && !sameLimit(oldLimit?.cl, newLimit);
+  if (!fresh.length && !limitChanged) return { content: existing, added: 0, skipped: bh.highlights.length };
 
   const eol = existing.includes("\r\n") ? "\r\n" : "\n";
-  const entries = renderEntries(fresh, opts).replace(/\r?\n/g, eol);
-  const start = existing.indexOf(BLOCK_START);
-  const end = start >= 0 ? existing.indexOf(BLOCK_END, start + BLOCK_START.length) : -1;
+  const entries = renderEntries(fresh, bh.book.source, opts).replace(/\r?\n/g, eol);
+  let content = existing;
+  const start = content.indexOf(BLOCK_START);
+  const end = start >= 0 ? content.indexOf(BLOCK_END, start + BLOCK_START.length) : -1;
 
-  let content: string;
   if (start >= 0 && end > start) {
-    const prefix = existing.slice(0, end);
-    const pad = prefix.endsWith(BLOCK_START + eol) || prefix.endsWith(eol + eol) ? "" : prefix.endsWith(eol) ? eol : eol + eol;
-    content = prefix + pad + entries + existing.slice(end);
+    if (fresh.length) {
+      const prefix = content.slice(0, end);
+      const pad = prefix.endsWith(BLOCK_START + eol) || prefix.endsWith(eol + eol) ? "" : prefix.endsWith(eol) ? eol : eol + eol;
+      content = prefix + pad + entries + content.slice(end);
+    }
+    if (limitChanged) {
+      const region = renderClippingLimit(newLimit!, eol);
+      if (oldLimit) {
+        content = content.slice(0, oldLimit.index) + region + content.slice(oldLimit.index + oldLimit.length);
+      } else {
+        // Insert right after the book marker (or the start marker for notes without one).
+        const bm = BOOK_MARKER_RE.exec(content.slice(start));
+        const anchorEnd = bm ? start + bm.index + bm[0].length : start + BLOCK_START.length;
+        const lineEnd = content.startsWith(eol, anchorEnd) ? anchorEnd + eol.length : anchorEnd;
+        content = content.slice(0, lineEnd) + region + eol + content.slice(lineEnd);
+      }
+    }
   } else {
     const sep = existing === "" || existing.endsWith(eol + eol) ? "" : existing.endsWith(eol) ? eol : eol + eol;
-    content = existing + sep + BLOCK_START + eol + entries + BLOCK_END + eol;
+    const header = blockHeader({ ...bh, ...(newLimit ? { clippingLimit: newLimit } : {}) }, eol);
+    content = existing + sep + BLOCK_START + eol + header + entries + BLOCK_END + eol;
   }
-  return { content, added: fresh.length, skipped: bh.highlights.length - fresh.length };
+  return { content, added: fresh.length, skipped: bh.highlights.length - fresh.length, limitUpdated: limitChanged };
 }

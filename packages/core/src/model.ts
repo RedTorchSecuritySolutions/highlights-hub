@@ -3,7 +3,7 @@ export type SourceKind = "kindle-clippings" | "kindle-html" | "kindle-pdf" | "ko
 
 export interface Book {
   title: string;
-  /** Display author string; "" when the export has none (e.g. sideloaded documents). */
+  /** Author exactly as exported ("Austen, Jane"); "" when there is none. Display form: `displayAuthor()`. */
   author: string;
   source: SourceKind;
 }
@@ -24,11 +24,32 @@ export interface Highlight {
   chapter?: string;
   /** Stable id: fnv1a64(normalised book + text + location anchor). See hash.ts. */
   hash: string;
+  /**
+   * Source of this highlight when it differs from (or was merged into) the book's source.
+   * Set by `combineBooks`; parsers leave it unset.
+   */
+  origin?: SourceKind;
+}
+
+/**
+ * Location system a highlight is anchored in. Exact-text cross-source dedupe
+ * (`combineBooks`, `mergeNote`) only applies between different systems.
+ */
+export type LocationSystem = "loc" | "page" | "chapter" | "kobo" | "none";
+
+/** Highlights Kindle refused to export because the publisher clipping limit was reached. */
+export interface ClippingLimit {
+  /** Number of placeholder entries seen. */
+  count: number;
+  /** Their locations (or pages), unique, in first-seen order. */
+  locations: string[];
 }
 
 export interface BookHighlights {
   book: Book;
   highlights: Highlight[];
+  /** Present when the export contained clipping-limit placeholders for this book. */
+  clippingLimit?: ClippingLimit;
 }
 
 export interface ParseWarning {

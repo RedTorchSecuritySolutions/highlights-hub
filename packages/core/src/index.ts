@@ -11,4 +11,5 @@ export { parseLuaData, luaArray, type LuaTable, type LuaValue } from "./util/lua
 export { parseKoboSqlite, type KoboOptions } from "./parsers/kobo.js";
 export { parseKindlePdf, parseKindlePdfLines, extractPdfLines, type PdfJsLike } from "./parsers/kindle-pdf.js";
 export * from "./render/markdown.js";
+export * from "./combine.js";
 export { detectFormat, parseAny, type InputFormat, type ParseAnyOptions } from "./detect.js";

@@ -22,8 +22,16 @@ export class BookCollector {
     this.book(title, author).highlights.push(h);
   }
 
+  /** Record a clipping-limit placeholder (a highlight Kindle refused to export). */
+  limit(title: string, author: string, location?: string): void {
+    const b = this.book(title, author);
+    const cl = (b.clippingLimit ??= { count: 0, locations: [] });
+    cl.count++;
+    if (location && !cl.locations.includes(location)) cl.locations.push(location);
+  }
+
   result(): BookHighlights[] {
-    return [...this.byKey.values()].filter((b) => b.highlights.length > 0);
+    return [...this.byKey.values()].filter((b) => b.highlights.length > 0 || b.clippingLimit);
   }
 }
 

@@ -49,3 +49,21 @@ export function normalizeLocation(input: string | undefined | null): string {
   const m = /^[^\d/#]*?(\d+)(?:\s*-\s*\d+)?$/.exec(t);
   return m ? (m[1] ?? t) : t;
 }
+
+const NAME_SUFFIX = /^(jr|sr|ii|iii|iv|v|phd|md|esq)\.?$/i;
+
+/**
+ * Display form of an author. A single "Last, First" (exactly one comma, no
+ * "; " / "&" / "and" list) becomes "First Last"; anything else is returned
+ * trimmed but unchanged. "King, Jr." style suffixes are not flipped.
+ */
+export function displayAuthor(raw: string | undefined | null): string {
+  const a = (raw ?? "").replace(/\s+/g, " ").trim();
+  if (!a || /;|&|\band\b/i.test(a)) return a;
+  const parts = a.split(",");
+  if (parts.length !== 2) return a;
+  const last = parts[0]!.trim();
+  const first = parts[1]!.trim();
+  if (!last || !first || NAME_SUFFIX.test(first)) return a;
+  return `${first} ${last}`;
+}

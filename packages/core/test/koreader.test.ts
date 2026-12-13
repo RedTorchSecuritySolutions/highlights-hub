@@ -92,7 +92,7 @@ describe("KOReader JSON export", () => {
     ]);
     const m = r.books[0]!.highlights[1]!;
     expect(m).toMatchObject({ note: "Marcus quoting his teacher. Fits the honesty thread.", chapter: "Book XII", page: "53" });
-    expect(m.date).toBe(new Date(1757200000 * 1000).toISOString().slice(0, 19));
+    expect(m.date).toBe("2025-09-06T23:06:40"); // TZ=UTC in setup-tz.ts
   });
 
   it("single-document export (synthetic) with colours and multi-line notes", () => {

@@ -44,6 +44,8 @@ interface Entry {
   loc?: Range;
   pg?: Range;
   order: number;
+  /** normalizeText(text), cached: dedupe compares every pair within a book. */
+  nt?: string;
 }
 
 export function splitTitleAuthor(line: string): { title: string; author: string } {
@@ -91,6 +93,7 @@ function nearPosition(a: Entry, b: Entry): boolean {
 
 export function parseKindleClippings(input: string): ParseResult {
   const warnings: ParseWarning[] = [];
+  const collector = new BookCollector("kindle-clippings");
   const lines = input.replace(/\uFEFF/g, "").replace(/\r\n?/g, "\n").split("\n");
 
   // 1. Split into raw blocks.
@@ -140,6 +143,7 @@ export function parseKindleClippings(input: string): ParseResult {
       };
       if (e.location ?? e.page) w.location = (e.location ?? e.page)!;
       warnings.push(w);
+      collector.limit(title, author, w.location);
       return;
     }
     if (!text) return;
@@ -156,18 +160,17 @@ export function parseKindleClippings(input: string): ParseResult {
       b.notes.push(e);
       continue;
     }
-    const nt = normalizeText(e.text);
+    const nt = (e.nt = normalizeText(e.text));
     const idx = b.highlights.findIndex((k) => {
-      const nk = normalizeText(k.text);
+      const nk = k.nt!;
       if (nk === nt) return nearPosition(k, e);
       return samePosition(k, e) && (nk.includes(nt) || nt.includes(nk));
     });
     if (idx < 0) b.highlights.push(e);
-    else if (normalizeText(b.highlights[idx]!.text) !== nt) b.highlights[idx] = { ...e, order: b.highlights[idx]!.order };
+    else if (b.highlights[idx]!.nt !== nt) b.highlights[idx] = { ...e, order: b.highlights[idx]!.order };
   }
 
   // 4. Attach notes, build output.
-  const collector = new BookCollector("kindle-clippings");
   for (const b of byBook.values()) {
     const notesFor = new Map<Entry, string[]>();
     const standalone: Entry[] = [];

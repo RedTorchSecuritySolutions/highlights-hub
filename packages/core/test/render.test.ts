@@ -42,10 +42,10 @@ describe("renderNote", () => {
   const md = renderNote(book);
 
   it("renders frontmatter, heading and a managed block with one hash marker per highlight", () => {
-    expect(md.startsWith('---\ntitle: "Pride: \\"and\\" Prejudice"\nauthor: "Austen, Jane"\nsource: "kindle-clippings"\n')).toBe(true);
-    expect(md).toContain(`${BLOCK_START}\n<!-- hh:aaaaaaaaaaaaaaaa -->\n> First line\n> second line\n`);
+    expect(md.startsWith('---\ntitle: "Pride: \\"and\\" Prejudice"\nauthor: "Jane Austen"\nauthor_raw: "Austen, Jane"\nsource: "kindle-clippings"\n')).toBe(true);
+    expect(md).toMatch(/<!-- highlights-hub:start -->\n<!-- hh-book:[0-9a-f]{16} -->\n<!-- hh:aaaaaaaaaaaaaaaa t:[0-9a-f]{16} s:loc -->\n> First line\n> second line\n/);
     expect(md).toContain("**Note:** A note");
-    expect(md).toContain("<!-- hh:bbbbbbbbbbbbbbbb -->");
+    expect(md).toContain("<!-- hh:bbbbbbbbbbbbbbbb t:");
     expect(md.match(/<!-- hh:/g)).toHaveLength(2);
     expect(md.trimEnd().endsWith(BLOCK_END)).toBe(true);
   });
@@ -56,7 +56,7 @@ describe("renderNote", () => {
       highlightTemplate: "- {{text}}{{#location}} (loc {{location}}){{/location}}",
       frontmatter: false,
     });
-    expect(custom).toContain("<!-- hh:aaaaaaaaaaaaaaaa -->\n- First line\nsecond line (loc 7-9)");
+    expect(custom).toMatch(/<!-- hh:aaaaaaaaaaaaaaaa t:[0-9a-f]{16} s:loc -->\n- First line\nsecond line \(loc 7-9\)/);
     expect(custom.startsWith("# Pride")).toBe(true);
   });
 
@@ -74,14 +74,15 @@ describe("renderNote", () => {
 
 describe("renderFileName", () => {
   it("sanitises characters that are illegal in vault paths", () => {
-    expect(renderFileName(book.book)).toBe("Pride - and Prejudice - Austen, Jane.md");
+    expect(renderFileName(book.book)).toBe("Pride - and Prejudice - Jane Austen.md");
+    expect(renderFileName(book.book, "{{author_raw}}")).toBe("Austen, Jane.md");
     expect(renderFileName({ title: "a/b\\c:d*e?f|g#h^i[j]", author: "", source: "kobo" }, "{{title}}")).toBe("a b c - d e f g h i j.md");
   });
 });
 
 describe("merge engine: round trip import → user edits → re-import", () => {
   const all = parseKindleClippings(fixtureText("kindle-clippings/synthetic-en-edge-cases.txt")).books[0]!; // Pride and Prejudice, 2 highlights
-  const firstImport: BookHighlights = { book: all.book, highlights: all.highlights.slice(0, 1) };
+  const firstImport: BookHighlights = { book: all.book, highlights: all.highlights.slice(0, 1), clippingLimit: all.clippingLimit! };
 
   it("creates the note on first import", () => {
     const r = mergeNote(undefined, firstImport);
@@ -107,7 +108,7 @@ describe("merge engine: round trip import → user edits → re-import", () => {
     expect(r.content.endsWith(edited.slice(endIdx))).toBe(true);
     expect(r.content).toContain("**Note (edited by me):**");
     expect(r.content).toContain("I could easily forgive his pride");
-    for (const h of all.highlights) expect(r.content.split(`<!-- hh:${h.hash} -->`)).toHaveLength(2);
+    for (const h of all.highlights) expect(r.content.split(`<!-- hh:${h.hash} `)).toHaveLength(2);
 
     // Re-import is idempotent.
     const again = mergeNote(r.content, all);
@@ -120,7 +121,7 @@ describe("merge engine: round trip import → user edits → re-import", () => {
   it("does not re-add a highlight the user moved out of the block", () => {
     const note = mergeNote(undefined, all).content;
     const h = all.highlights[1]!;
-    const marker = `<!-- hh:${h.hash} -->`;
+    const marker = new RegExp(`<!-- hh:${h.hash} [^>]*-->`).exec(note)![0];
     const moved = note.replace(marker, "").concat(`\n${marker}\nMoved here by the user.\n`);
     expect(mergeNote(moved, all).added).toBe(0);
   });
