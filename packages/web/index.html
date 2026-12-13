@@ -2,11 +2,68 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'">
-<title>Highlights Hub (stub)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Privacy by construction: connect-src 'none' blocks fetch/XHR/WebSocket/beacons, so the
+  page cannot upload anything. All code, styles and the sql.js WASM come from this origin.
+  'wasm-unsafe-eval' only allows compiling the bundled sql.js WebAssembly.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Convert Kindle, Kobo and KOReader highlight exports into Markdown notes, entirely in your browser.">
+<title>Highlights Hub: e-reader highlights to Markdown</title>
+<link rel="icon" href="data:,">
 </head>
 <body>
-<p>Highlights Hub web converter: stub (plan day 9).</p>
-<script type="module" src="dist/main.js"></script>
+<main>
+  <header>
+    <h1>Highlights Hub</h1>
+    <p class="lede">Turn Kindle, Kobo and KOReader highlight exports into Markdown book notes.</p>
+    <p class="privacy" id="privacy">Runs entirely in your browser. Your files never leave this device: this page's security policy blocks every network connection, and there is no analytics or telemetry.</p>
+  </header>
+
+  <section id="drop" class="drop" tabindex="0" aria-describedby="drop-help">
+    <p><strong>Drop export files here</strong> or</p>
+    <label class="button" for="file-input">Choose files</label>
+    <input id="file-input" type="file" multiple accept=".txt,.html,.htm,.pdf,.sqlite,.db,.lua,.json">
+    <p id="drop-help" class="help">My Clippings.txt, Kindle notebook HTML or PDF, KoboReader.sqlite, KOReader metadata.*.lua or JSON. You can add several files; the same book from different files becomes one note.</p>
+  </section>
+
+  <details class="formats">
+    <summary>Supported exports</summary>
+    <ul>
+      <li>Kindle: <code>My Clippings.txt</code> (from the device's <code>documents</code> folder)</li>
+      <li>Kindle: notebook HTML (Kindle app: Notebook, then Export notes)</li>
+      <li>Kindle: notebook PDF <span class="beta">beta</span> (the emailed "Export notes" PDF)</li>
+      <li>Kobo: <code>.kobo/KoboReader.sqlite</code></li>
+      <li>KOReader: <code>metadata.*.lua</code> sidecars and exporter JSON</li>
+    </ul>
+    <p class="beta-note">Kindle PDF import is in beta: it was built from the documented layout, not yet from real exports. If a PDF converts incorrectly, please send us the failing file through the project's issue tracker (remove anything private first).</p>
+  </details>
+
+  <section class="options">
+    <label for="pattern">File name pattern</label>
+    <input id="pattern" type="text" value="{{title}} - {{author}}" spellcheck="false">
+    <span class="help">Variables: {{title}}, {{author}}, {{author_raw}}, {{source}}</span>
+  </section>
+
+  <section id="status" role="status" aria-live="polite"></section>
+  <section id="beta" class="beta-note" hidden>Kindle PDF import is in beta. If this PDF converted incorrectly, please send us the failing file through the project's issue tracker (remove anything private first).</section>
+  <ul id="problems" class="problems"></ul>
+
+  <section id="results" hidden>
+    <div class="toolbar">
+      <button id="download" type="button">Download all as .zip</button>
+      <button id="clear" type="button" class="secondary">Clear</button>
+    </div>
+    <div class="split">
+      <ul id="books" class="books" aria-label="Book notes"></ul>
+      <pre id="preview" class="preview" aria-label="Note preview"></pre>
+    </div>
+  </section>
+
+  <footer><p>Open source (MIT). No account, no upload, no tracking.</p></footer>
+</main>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

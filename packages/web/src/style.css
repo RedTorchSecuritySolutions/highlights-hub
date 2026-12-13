@@ -1,0 +1,25 @@
+:root { color-scheme: light dark; --accent: #b4532a; --border: #8884; --muted: #888; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { margin: 0; line-height: 1.5; }
+main { max-width: 64rem; margin: 0 auto; padding: 1.5rem; }
+h1 { margin: 0 0 .25rem; }
+.lede { margin: 0 0 .5rem; font-size: 1.1rem; }
+.privacy { font-size: .9rem; color: var(--muted); }
+.drop { border: 2px dashed var(--border); border-radius: .75rem; padding: 2rem; text-align: center; margin: 1rem 0; position: relative; }
+.drop.over { border-color: var(--accent); background: #b4532a14; }
+.drop input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.button, button { display: inline-block; padding: .5rem 1rem; border-radius: .5rem; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; font: inherit; }
+button.secondary { background: transparent; color: inherit; border-color: var(--border); }
+.help { font-size: .85rem; color: var(--muted); }
+.options { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+.options input { flex: 1 1 16rem; padding: .4rem; font: inherit; }
+.beta { font-size: .75rem; text-transform: uppercase; border: 1px solid var(--accent); color: var(--accent); border-radius: .25rem; padding: 0 .3rem; }
+.beta-note { font-size: .9rem; border-left: 3px solid var(--accent); padding-left: .75rem; }
+.problems { padding-left: 1.2rem; }
+.problems .error { color: #c0392b; }
+.toolbar { display: flex; gap: .5rem; margin: 1rem 0; }
+.split { display: grid; grid-template-columns: minmax(12rem, 1fr) 2fr; gap: 1rem; }
+.books { list-style: none; padding: 0; margin: 0; max-height: 70vh; overflow: auto; }
+.books button { width: 100%; text-align: start; background: transparent; color: inherit; border-color: var(--border); margin-bottom: .25rem; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+.books button[aria-pressed=true] { border-color: var(--accent); }
+.preview { margin: 0; padding: 1rem; border: 1px solid var(--border); border-radius: .5rem; max-height: 70vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+@media (max-width: 40rem) { .split { grid-template-columns: 1fr; } }

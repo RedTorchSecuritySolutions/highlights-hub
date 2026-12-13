@@ -28,3 +28,20 @@ export const stubCoreFallbacks = {
     }));
   },
 };
+
+/** Vite variant of `stubCoreFallbacks`. */
+export function viteStubCoreFallbacks() {
+  const ids = new Set(["sql.js", "pdfjs-dist/legacy/build/pdf.mjs"]);
+  return {
+    name: "hh-stub-fallbacks",
+    enforce: "pre",
+    resolveId(id) {
+      return ids.has(id) ? "\0hh-stub:" + id : null;
+    },
+    load(id) {
+      if (!id.startsWith("\0hh-stub:")) return null;
+      const name = id.slice("\0hh-stub:".length);
+      return `const fail = () => { throw new Error(${JSON.stringify(name + " is not bundled; the host must inject it")}); };\nexport default fail;\nexport const getDocument = fail;\n`;
+    },
+  };
+}

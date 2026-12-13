@@ -1,11 +1,12 @@
 {
   "name": "highlights-hub-web",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "node esbuild.config.mjs"
+    "build": "node ../../node_modules/vite/bin/vite.js build",
+    "check:network": "node scripts/check-no-network.mjs"
   },
   "dependencies": {
     "@highlights-hub/core": "0.1.0",

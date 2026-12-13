@@ -1,0 +1,67 @@
+{
+  "origin": "http://127.0.0.1:43433",
+  "chrome": "HeadlessChrome/151.0.7922.34",
+  "beforeLoad": [
+    "GET http://127.0.0.1:43433/",
+    "GET http://127.0.0.1:43433/assets/index-D50G1IWU.js",
+    "GET http://127.0.0.1:43433/assets/index-rBpFa2ca.css"
+  ],
+  "afterLoad": [],
+  "cspViolations": [
+    "console: Connecting to 'https://example.com/upload' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "console: Fetch API cannot load https://example.com/upload. Refused to connect because it violates the document's Content Security Policy.",
+    "console: Connecting to 'https://example.com/b' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked.",
+    "console: Connecting to 'wss://example.com/' violates the following Content Security Policy directive: \"connect-src 'none'\". The action has been blocked."
+  ],
+  "probes": {
+    "fetch": "blocked: TypeError",
+    "beacon": "queued",
+    "websocket": "constructed (see violations)",
+    "violations": [
+      "connect-src https://example.com/upload",
+      "connect-src https://example.com/b",
+      "connect-src wss://example.com/"
+    ]
+  },
+  "ui": {
+    "status": "25 books, 57 highlights from 20 of 21 files.",
+    "books": 25,
+    "betaVisible": true,
+    "problems": [
+      "kindletools-malformed.txt: Not a supported highlights export."
+    ],
+    "previewStartsWithFrontmatter": true,
+    "zip": [
+      {
+        "name": "highlights.zip",
+        "bytes": 15647,
+        "magicPK": true
+      }
+    ]
+  },
+  "networkAfterLoad": [],
+  "fixturesUploaded": [
+    "kindle-clippings/kindleclip-sample-clippings.txt",
+    "kindle-clippings/kindleclippings-robertmartin8.txt",
+    "kindle-clippings/kindletools-extra-space.txt",
+    "kindle-clippings/kindletools-malformed.txt",
+    "kindle-clippings/kindletools-sample-en.txt",
+    "kindle-clippings/kindletools-sample-es.txt",
+    "kindle-clippings/kindletools-standard.txt",
+    "kindle-clippings/synthetic-de.txt",
+    "kindle-clippings/synthetic-en-edge-cases.txt",
+    "kindle-clippings/synthetic-fr.txt",
+    "kindle-clippings/synthetic-ja.txt",
+    "kindle-html/krystofl-example_notebook.html",
+    "kindle-html/leon-inline-notebook.html",
+    "kindle-html/synthetic-es-div.html",
+    "kindle-html/synthetic-new-markup-h3.html",
+    "kindle-pdf/synthetic-kindle-notebook.pdf",
+    "kobo/synthetic-KoboReader.sqlite",
+    "koreader/kindleclip-sample-koreader-export.json",
+    "koreader/synthetic-2024-metadata.epub.lua",
+    "koreader/synthetic-legacy-metadata.pdf.lua",
+    "koreader/synthetic-single-export.json"
+  ],
+  "pass": true
+}
