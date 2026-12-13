@@ -3,7 +3,9 @@
 Every file under `fixtures/` is listed here with its origin and licence.
 Retrieved 2026-12-13 from the default branch of each repository (raw.githubusercontent.com).
 Licences were confirmed via the GitHub repository API (`license.spdx_id`) and, where noted, the LICENSE file.
-Upstream commit SHAs were not recorded (the lookup was blocked by an approval gate in this session); pin them before release.
+Upstream commits are pinned below (GitHub REST API, unauthenticated, 2026-12-13). Each PUBLIC file was re-downloaded from
+`raw.githubusercontent.com/<repo>/<sha>/<path>` and compared byte-for-byte with the copy here: all 9 direct copies match,
+and the extracted `leon-inline-notebook.html` string is contained verbatim in the pinned test file.
 
 Two kinds of fixture:
 
@@ -68,3 +70,17 @@ The only public Kobo database found (OGKevin/obsidian-kobo-highlights-import, MI
 | `synthetic-legacy-metadata.pdf.lua` | SYNTHETIC | This project. Pre-2024 `highlight` + `bookmarks` sidecar for a PDF (table positions), `custom_props`, auto-generated bookmark text, hex number, trailing comment. | MIT (this repo) |
 
 Not used: rsnemmen/koreader-merge `tests/fixtures/*.lua`, because the repo has no licence. KOReader's own sources (AGPL-3.0) were read only as a format reference; no code or data was copied.
+
+
+## Pinned upstream commits
+
+The SHA is the last commit that touched the file (`GET /repos/{repo}/commits?path=...&sha={default_branch}&per_page=1`).
+
+| Repository | File | Commit SHA | Commit date |
+|---|---|---|---|
+| KindleTools/kindle-tools-ts | `tests/fixtures/clippings/sample-en.txt`, `sample-es.txt`, `standard.txt`, `edge-cases/extra-space.txt`, `edge-cases/malformed.txt` | `45bc6e9377aae1ae71c83c71fc0f459e88bdcfdf` | 2026-01-16 |
+| ChrisDavison/kindleclip | `doc/sample-clippings.txt`, `doc/sample-koreader-export.json` | `dc0d5cf710a05eda0ef8950edffbe9105655d895` | 2026-09-17 |
+| robertmartin8/KindleClippings | `tests/My Clippings.txt` | `e4b828039d8616bd1c721155270596e2acc0640f` | 2025-05-17 |
+| krystofl/kindle-notes-to-md | `example_notebook.html` | `a67b86eec861ae66b4acd034e4758010d0280ea0` | 2020-10-21 |
+| LeonLuttenberger/obsidian-kindle-highlight-import | `tests/processing/html-parser.test.ts` (source of `leon-inline-notebook.html`) | `df8fa704a2b750af3129e8dd2284ce18b07c774d` | 2026-04-05 |
+| valeriangalliat/kobo-highlights-to-calibre | `README.md` (Kobo `Bookmark` schema reference only) | `297dc2eba037eb1f5c837df919fa756592c55373` | 2022-05-14 |
