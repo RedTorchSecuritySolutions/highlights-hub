@@ -2,6 +2,6 @@
   "id": "highlights-hub",
   "name": "Highlights Hub",
   "author": "Reese",
-  "description": "Import Kindle, Kobo and KOReader highlights into book notes. Re-imports add only new highlights and keep your edits. Works offline.",
+  "description": "Import Kindle highlights (My Clippings.txt, notebook HTML and PDF), Kobo and KOReader highlights into one Markdown note per book. Re-imports add only new highlights and keep your edits. Offline, no account or Readwise subscription needed.",
   "repo": "RedTorchSecuritySolutions/highlights-hub"
 }

@@ -1,6 +1,6 @@
 {
   "name": "highlights-hub-obsidian",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -9,7 +9,7 @@
     "dev": "node esbuild.config.mjs --dev"
   },
   "dependencies": {
-    "@highlights-hub/core": "1.0.0"
+    "@highlights-hub/core": "1.0.1"
   },
   "devDependencies": {
     "obsidian": "^1.16.0"

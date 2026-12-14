@@ -1,7 +1,7 @@
 # Obsidian plugin release.
 #
 # Push a tag equal to the version in manifest.json (no "v" prefix), e.g.:
-#   git tag 1.0.0 && git push origin 1.0.0
+#   git tag 1.0.1 && git push origin 1.0.1
 # The job checks the tag against manifest.json and versions.json, runs the tests,
 # builds the plugin and creates a published GitHub release with the three files the
 # Obsidian community directory requires as individual assets: main.js,

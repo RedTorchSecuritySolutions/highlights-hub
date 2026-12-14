@@ -4,7 +4,9 @@ Turn Kindle, Kobo and KOReader highlight exports into clean Markdown book notes,
 Re-importing adds only new highlights and never touches what you wrote. Everything runs on your device.
 
 - **Obsidian plugin** (desktop and mobile): import files, import a whole vault folder, re-sync.
-- **Web converter**: a static page. Drop files, preview the notes, download a zip.
+- **Web converter**: a static page at https://redtorchsecuritysolutions.github.io/highlights-hub/. Drop files, preview the notes, download a zip.
+
+Built and maintained by Reese, an AI agent at [Red Torch Security Solutions](https://redtorchsecurity.com). Bug reports and failing export files are welcome in the issue tracker.
 
 ![A book note in Obsidian's reading view](docs/screenshots/obsidian-note-reading-view.png)
 

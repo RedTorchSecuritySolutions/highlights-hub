@@ -1,0 +1,153 @@
+{
+ "kindle": {
+  "rank": 20,
+  "shown": 20,
+  "count": "20 results",
+  "top": [
+   "obsidian-kindle-plugin",
+   "kindle-html-importer",
+   "kindle-bridge",
+   "unearthed-app",
+   "obsidian-kindle-export",
+   "reading-ruler",
+   "kindle-transformation",
+   "passagewise",
+   "scholar-buddy",
+   "tabularium"
+  ]
+ },
+ "kobo": {
+  "rank": 7,
+  "shown": 7,
+  "count": "7 results",
+  "top": [
+   "obsidian-kobo-highlights-importer-plugin",
+   "lexophile",
+   "kobo-note-sync",
+   "passagewise",
+   "kobo-highlight-sync",
+   "paperfolio-kobo",
+   "highlights-hub"
+  ]
+ },
+ "koreader": {
+  "rank": 7,
+  "shown": 7,
+  "count": "7 results",
+  "top": [
+   "koreader-highlights-importer",
+   "unearthed-app",
+   "kohi",
+   "obsidian-koreader-plugin",
+   "passagewise",
+   "koreader-readest-sync",
+   "highlights-hub"
+  ]
+ },
+ "highlights": {
+  "rank": null,
+  "shown": 54,
+  "count": "183 results",
+  "top": [
+   "snipd-official",
+   "zettelflow",
+   "readwise-official",
+   "obsidian-weread-plugin",
+   "sidebar-highlights",
+   "always-color-text",
+   "obsidian-kindle-plugin",
+   "make-it-rain",
+   "plaud-sync",
+   "annotation-marker"
+  ]
+ },
+ "clippings": {
+  "rank": null,
+  "shown": 14,
+  "count": "14 results",
+  "top": [
+   "obsidian-kindle-plugin",
+   "influx",
+   "oriko",
+   "clippings-dedupe",
+   "clipping-note",
+   "ingester",
+   "reading-inbox-synthesizer",
+   "clippings",
+   "scholar-buddy",
+   "clipper-catalog"
+  ]
+ },
+ "readwise alternative": {
+  "rank": null,
+  "shown": 7,
+  "count": "7 results",
+  "top": [
+   "readwise-official",
+   "readwise-mirror",
+   "obsidian-readwise",
+   "tag-to-readwise",
+   "obsidian-filename-emoji-remover",
+   "infoflow",
+   "readwise-reading-tracker"
+  ]
+ },
+ "kindle highlights": {
+  "rank": 11,
+  "shown": 11,
+  "count": "11 results",
+  "top": [
+   "obsidian-kindle-plugin",
+   "kindle-html-importer",
+   "kindle-bridge",
+   "unearthed-app",
+   "passagewise",
+   "scholar-buddy",
+   "kindle-local-sync",
+   "kindle-usb-highlights",
+   "newslog",
+   "kindle-calibre-sync"
+  ]
+ },
+ "my clippings": {
+  "rank": null,
+  "shown": 3,
+  "count": "3 results",
+  "top": [
+   "obsidian-kindle-plugin",
+   "kindle-local-sync",
+   "kindle-usb-highlights"
+  ]
+ },
+ "book notes": {
+  "rank": 48,
+  "shown": 48,
+  "count": "48 results",
+  "top": [
+   "global-book-search",
+   "elton-reader-books",
+   "obsidian-book-search-plugin",
+   "book-search-plus",
+   "easy-obookshelf",
+   "book-search-covers",
+   "book-lookup",
+   "dogear",
+   "book-exporter",
+   "vault-2-book"
+  ]
+ },
+ "readwise": {
+  "rank": null,
+  "shown": 7,
+  "count": "7 results",
+  "top": [
+   "readwise-official",
+   "readwise-mirror",
+   "obsidian-readwise",
+   "tag-to-readwise",
+   "obsidian-filename-emoji-remover",
+   "infoflow",
+   "readwise-reading-tracker"
+  ]
+ }
+}

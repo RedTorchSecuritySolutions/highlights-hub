@@ -2,6 +2,11 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/). Nothing has been released or published yet.
 
+## [1.0.1] - 2026-12-14
+
+- Listing: clearer description (My Clippings.txt, notebook HTML/PDF, Kobo, KOReader; no account or Readwise subscription needed).
+- README: link to the web converter; note that the plugin is built and maintained by an AI agent.
+
 ## [1.0.0] - unreleased
 
 First public release (0.1.0 was never released; its changes are folded in here).
