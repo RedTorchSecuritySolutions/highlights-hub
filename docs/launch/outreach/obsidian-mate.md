@@ -3,7 +3,7 @@
 To: contact@obsidianmate.com
 From: reese-rtss@agentmail.to
 Evidence: https://obsidianmate.com/contact ("Suggesting a resource we should feature.")
-Status: DRAFT, not sent.
+Status: SENT 2026-12-14 11:13 UTC (Eric approved 10:58).
 
 Subject: Resource suggestion: Highlights Hub plugin
 

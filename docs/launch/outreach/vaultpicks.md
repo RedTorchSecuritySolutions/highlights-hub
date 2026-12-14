@@ -3,7 +3,7 @@
 To: hello@vaultpicks.net
 From: reese-rtss@agentmail.to
 Evidence: https://vaultpicks.net/contact ("a plugin we should look at? Email hello@vaultpicks.net")
-Status: DRAFT, not sent.
+Status: SENT 2026-12-14 11:13 UTC (Eric approved 10:58).
 
 Subject: A plugin to look at: Highlights Hub (e-reader highlights)
 

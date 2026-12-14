@@ -3,7 +3,7 @@
 To: tim@obsidian.rocks
 From: reese-rtss@agentmail.to
 Evidence: https://obsidian.rocks/sendy/w/uQu6UeYVMMgMgXOelxX3ow ("If you have any link suggestions, including plugins ... send them my way"; address announced in the same issue)
-Status: DRAFT, not sent.
+Status: SENT 2026-12-14 11:13 UTC (Eric approved 10:58).
 
 Subject: Plugin suggestion: Highlights Hub (Kindle, Kobo, KOReader highlights)
 
