@@ -51,7 +51,7 @@ export interface Conversion {
 }
 
 export const MAX_FILE_BYTES = 256 * 1024 * 1024;
-export const ACCEPT = ".txt,.html,.htm,.pdf,.sqlite,.db,.lua,.json";
+export const ACCEPT = ".txt,.html,.htm,.pdf,.sqlite,.db,.lua,.json,.csv";
 
 export async function parseFiles(files: InputFile[], runtime: Runtime): Promise<{ outcomes: FileOutcome[]; results: ParseResult[] }> {
   const outcomes: FileOutcome[] = [];

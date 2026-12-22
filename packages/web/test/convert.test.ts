@@ -42,6 +42,27 @@ describe("web converter pipeline", () => {
     for (const n of c.notes) expect(strFromU8(unzipped[`Highlights/${n.fileName}`]!)).toBe(n.content);
   });
 
+  it("converts a Readwise CSV export into one note per book with tags and the readwise source", async () => {
+    const c = await convert(allFixtures().filter((f) => f.name.startsWith("readwise/")), nodeRuntime);
+    expect(c.files.map((f) => [f.format, f.error])).toEqual([
+      ["readwise-csv", undefined],
+      ["readwise-csv", undefined],
+    ]);
+    expect(c.notes.map((n) => n.fileName)).toContain("Moby Dick - Herman Melville.md");
+    expect(c.notes).toHaveLength(8);
+    expect(c.highlights).toBe(14);
+    const moby = c.notes.find((n) => n.fileName === "Moby Dick - Herman Melville.md")!.content;
+    expect(moby).toContain('source: "readwise"');
+    expect(moby).toContain("#favorite");
+    expect(moby).toContain("<!-- highlights-hub:start -->");
+  });
+
+  it("accepts .csv in the file picker", async () => {
+    const { ACCEPT } = await import("../src/convert");
+    expect(ACCEPT.split(",")).toContain(".csv");
+    expect(readFileSync(fileURLToPath(new URL("../index.html", import.meta.url)), "utf8")).toContain(".json,.csv\"");
+  });
+
   it("zip output is deterministic", async () => {
     const c = await convert(allFixtures().filter((f) => f.name.endsWith(".txt")), nodeRuntime);
     expect(zipNotes(c.notes)).toEqual(zipNotes(c.notes));

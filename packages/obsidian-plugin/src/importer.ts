@@ -5,6 +5,7 @@
  */
 import { normalizePath, TFile, TFolder, type App } from "obsidian";
 import {
+  bookAliasKeys,
   bookKey,
   combineBooks,
   detectFormat,
@@ -12,6 +13,7 @@ import {
   noteBookKey,
   parseAny,
   renderFileName,
+  shortTitle,
   type BookHighlights,
   type InputFormat,
   type ParseResult,
@@ -50,7 +52,7 @@ export interface ImportReport {
 }
 
 /** Extensions considered by the folder import (content sniffing decides the format). */
-export const SUPPORTED_EXTENSIONS = ["txt", "html", "htm", "pdf", "sqlite", "db", "lua", "json"] as const;
+export const SUPPORTED_EXTENSIONS = ["txt", "html", "htm", "pdf", "sqlite", "db", "lua", "json", "csv"] as const;
 export const FILE_PICKER_ACCEPT = SUPPORTED_EXTENSIONS.map((e) => `.${e}`).join(",");
 /** Files above this size are skipped (a full KoboReader.sqlite is usually well below it). */
 export const MAX_FILE_BYTES = 256 * 1024 * 1024;
@@ -98,6 +100,31 @@ function withSuffix(fileName: string, n: number): string {
   return n === 1 ? fileName : fileName.replace(/\.md$/, ` (${n}).md`);
 }
 
+/** A note registered in `settings.linkedNotes` (an adopted Kindle plugin note) for this book, if it still exists. */
+export async function linkedNote(app: App, settings: HighlightsHubSettings, bh: BookHighlights): Promise<TFile | null> {
+  for (const k of bookAliasKeys(bh.book)) {
+    const path = settings.linkedNotes[k];
+    if (!path) continue;
+    const f = app.vault.getAbstractFileByPath(path);
+    if (!(f instanceof TFile)) continue;
+    // The note's own book marker must be registered for the same path (guards against stale links).
+    const own = noteBookKey(await app.vault.cachedRead(f));
+    if (own !== undefined && settings.linkedNotes[own] === path) return f;
+  }
+  return null;
+}
+
+async function shortTitleNote(app: App, folder: string, settings: HighlightsHubSettings, bh: BookHighlights): Promise<{ file: TFile; key: string } | null> {
+  const title = shortTitle(bh.book.title);
+  if (title === bh.book.title.trim()) return null;
+  const book = { ...bh.book, title };
+  const name = renderFileName(book, settings.fileNamePattern);
+  const f = app.vault.getAbstractFileByPath(normalizePath(folder === "/" ? name : `${folder}/${name}`));
+  if (!(f instanceof TFile)) return null;
+  const key = bookKey(book);
+  return noteBookKey(await app.vault.cachedRead(f)) === key ? { file: f, key } : null;
+}
+
 /** Parse every source. Unrecognised files and parse errors are reported, never thrown. */
 export async function parseSources(sources: SourceFile[], runtime: ParserRuntime, report: ImportReport): Promise<ParseResult[]> {
   const results: ParseResult[] = [];
@@ -140,12 +167,18 @@ export async function writeBooks(app: App, settings: HighlightsHubSettings, book
     const key = bookKey(bh.book);
     const base = renderFileName(bh.book, settings.fileNamePattern);
     let path = "";
-    let file: TFile | null = null;
+    let file: TFile | null = await linkedNote(app, settings, bh);
+    // Book key recorded for the chosen note in this run (another spelling of the book may reuse it).
+    let owner = key;
+    if (file) {
+      path = file.path;
+      owner = noteBookKey(await app.vault.cachedRead(file)) ?? key;
+    }
     // Pick the first name that is free or already belongs to this book.
-    for (let n = 1; n < 100; n++) {
+    for (let n = 1; !path && n < 100; n++) {
       const candidate = normalizePath(folder === "/" ? withSuffix(base, n) : `${folder}/${withSuffix(base, n)}`);
-      const owner = claimed.get(candidate.toLowerCase());
-      if (owner !== undefined && owner !== key) continue;
+      const prior = claimed.get(candidate.toLowerCase());
+      if (prior !== undefined && prior !== key) continue;
       const existing = app.vault.getAbstractFileByPath(candidate);
       if (existing && !(existing instanceof TFile)) continue;
       if (existing instanceof TFile) {
@@ -160,7 +193,18 @@ export async function writeBooks(app: App, settings: HighlightsHubSettings, book
       report.failed.push({ name: bh.book.title, error: "No free file name." });
       continue;
     }
-    claimed.set(path.toLowerCase(), key);
+    if (!file) {
+      // No note under the full title: use an existing note for the same book without its subtitle
+      // (Readwise drops subtitles), so a later Kindle import does not start a second note.
+      const short = await shortTitleNote(app, folder, settings, bh);
+      const taken = short && claimed.get(short.file.path.toLowerCase());
+      if (short && (taken === undefined || taken === short.key)) {
+        path = short.file.path;
+        file = short.file;
+        owner = short.key;
+      }
+    }
+    claimed.set(path.toLowerCase(), owner);
     if (!file) {
       const r = mergeNote(undefined, bh, opts);
       await app.vault.create(path, r.content);

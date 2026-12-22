@@ -2,7 +2,8 @@ import { Notice, Plugin, TFolder } from "obsidian";
 import { FILE_PICKER_ACCEPT, importSources, listSourceFiles, readVaultSources, shouldShowReport, summarize, type ImportReport, type ParserRuntime, type SourceFile } from "./importer";
 import { obsidianRuntime } from "./runtime";
 import { sanitizeSettings, type HighlightsHubSettings } from "./settings";
-import { FolderSuggestModal, HighlightsHubSettingTab, ReportModal } from "./ui";
+import { AdoptPreviewModal, FolderSuggestModal, HighlightsHubSettingTab, ReportModal } from "./ui";
+import { applyAdoption, followRename, planAdoption, summarizeAdoption, type AdoptOutcome, type AdoptPlan } from "./adopt";
 
 export default class HighlightsHubPlugin extends Plugin {
   declare settings: HighlightsHubSettings;
@@ -21,6 +22,14 @@ export default class HighlightsHubPlugin extends Plugin {
       callback: () => new FolderSuggestModal(this.app, (f) => void this.importFolder(f)).open(),
     });
     this.addCommand({ id: "resync", name: "Re-sync highlights from the source folder", callback: () => void this.resync() });
+    this.addCommand({ id: "adopt-kindle-plugin-notes", name: "Adopt notes from the Kindle plugin", callback: () => void this.previewAdoption() });
+
+    // Adopted notes live wherever the Kindle plugin put them; follow renames and moves.
+    this.registerEvent(
+      this.app.vault.on("rename", (file, oldPath) => {
+        if (followRename(this.settings, file, oldPath)) void this.saveSettings();
+      }),
+    );
 
     this.addSettingTab(new HighlightsHubSettingTab(this.app, this));
   }
@@ -80,6 +89,44 @@ export default class HighlightsHubPlugin extends Plugin {
     this.settings.sourceFolder = folder.path;
     await this.saveSettings();
     return this.run(() => readVaultSources(this.app, listSourceFiles(folder, this.settings.outputFolder)));
+  }
+
+  /** Dry run first: scan the vault and show what adopting would change. */
+  async previewAdoption(): Promise<AdoptPreviewModal | undefined> {
+    if (this.busy) {
+      new Notice("An import is already running.");
+      return undefined;
+    }
+    let plan: AdoptPlan;
+    try {
+      plan = await planAdoption(this.app);
+    } catch (e) {
+      new Notice(`Could not scan the vault: ${e instanceof Error ? e.message : String(e)}`);
+      return undefined;
+    }
+    const modal = new AdoptPreviewModal(this.app, plan, () => this.adopt(plan));
+    modal.open();
+    return modal;
+  }
+
+  /** Write the adoption previewed in `plan`. */
+  async adopt(plan: AdoptPlan): Promise<AdoptOutcome | undefined> {
+    if (this.busy) {
+      new Notice("An import is already running.");
+      return undefined;
+    }
+    this.busy = true;
+    try {
+      const outcome = await applyAdoption(this.app, this.settings, plan);
+      await this.saveSettings();
+      new Notice(summarizeAdoption(outcome));
+      return outcome;
+    } catch (e) {
+      new Notice(`Adoption failed: ${e instanceof Error ? e.message : String(e)}`);
+      return undefined;
+    } finally {
+      this.busy = false;
+    }
   }
 
   async resync(): Promise<ImportReport | undefined> {

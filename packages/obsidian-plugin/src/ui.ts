@@ -5,6 +5,7 @@
 import { App, FuzzySuggestModal, Modal, PluginSettingTab, Setting, TFolder } from "obsidian";
 import type HighlightsHubPlugin from "./main";
 import type { ImportReport } from "./importer";
+import type { AdoptPlan } from "./adopt";
 import { DEFAULT_SETTINGS, HIGHLIGHT_TEMPLATE_VARS, NOTE_TEMPLATE_VARS } from "./settings";
 
 export const PDF_BETA_NOTE =
@@ -53,6 +54,63 @@ export class ReportModal extends Modal {
     list("Warnings", report.warnings.filter((w) => w.kind !== "clipping-limit").map((w) => w.message));
     list("Created", report.created);
     list("Updated", report.updated);
+  }
+  override onClose(): void {
+    this.contentEl.empty();
+  }
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * Dry-run preview for "Adopt notes from the Kindle plugin": lists what would
+ * change and writes nothing until the user confirms.
+ */
+export class AdoptPreviewModal extends Modal {
+  constructor(app: App, readonly plan: AdoptPlan, private readonly onConfirm: () => unknown) {
+    super(app);
+  }
+  override onOpen(): void {
+    const { contentEl, plan } = this;
+    this.titleEl.setText("Adopt notes from the Kindle plugin");
+    const n = plan.adoptable.length;
+    if (!n) {
+      contentEl.createEl("p", {
+        text: plan.alreadyAdopted.length
+          ? `No new notes to adopt. ${plural(plan.alreadyAdopted.length, "note was", "notes were")} adopted before; imports keep updating them.`
+          : "No notes from the Kindle plugin (Kindle Highlights by Hady Osman) were found in this vault.",
+      });
+    } else {
+      contentEl.createEl("p", { text: `Found ${plural(n, "note", "notes")} with ${plural(plan.highlights, "highlight", "highlights")} from the Kindle plugin.` });
+      contentEl.createEl("p", {
+        text: "Adopting adds hidden marker lines around each note's highlights. Later imports from My Clippings.txt or a notebook export then add only new highlights to these notes. Nothing else in the notes changes, and nothing is deleted.",
+      });
+      if (plan.edited) contentEl.createEl("p", { text: plan.edited === 1 ? "1 highlight was edited after syncing; it is kept as you wrote it." : `${plan.edited} highlights were edited after syncing; they are kept as you wrote them.` });
+      contentEl.createEl("p", { text: "Afterwards, turn off syncing in the Kindle plugin so it does not rewrite these notes." });
+    }
+    const list = (heading: string, items: string[]) => {
+      if (!items.length) return;
+      new Setting(contentEl).setName(heading).setHeading();
+      const ul = contentEl.createEl("ul");
+      for (const item of items.slice(0, 200)) ul.createEl("li", { text: item });
+      if (items.length > 200) ul.createEl("li", { text: `… and ${items.length - 200} more` });
+    };
+    list("Will be adopted", plan.adoptable.map((c) => `${c.file.path}: ${plural(c.result.highlights.length, "highlight", "highlights")}`));
+    list("Skipped", plan.unsupported.map((c) => `${c.file.path}: ${c.result.reason ?? "not supported"}`));
+    list("Already adopted", plan.alreadyAdopted.map((c) => c.file.path));
+    const buttons = new Setting(contentEl);
+    if (n) {
+      buttons.addButton((b) =>
+        b
+          .setButtonText(`Adopt ${plural(n, "note", "notes")}`)
+          .setCta()
+          .onClick(async () => {
+            this.close();
+            await this.onConfirm();
+          }),
+      );
+    }
+    buttons.addButton((b) => b.setButtonText(n ? "Cancel" : "Close").onClick(() => this.close()));
   }
   override onClose(): void {
     this.contentEl.empty();
@@ -150,6 +208,7 @@ export class HighlightsHubSettingTab extends PluginSettingTab {
       "Kindle: notebook PDF (beta)",
       "Kobo: KoboReader.sqlite",
       "KOReader: metadata.*.lua sidecars and exporter JSON",
+      "Readwise: CSV export of all highlights",
     ])
       ul.createEl("li", { text: line });
     containerEl.createEl("p", { text: PDF_BETA_NOTE });

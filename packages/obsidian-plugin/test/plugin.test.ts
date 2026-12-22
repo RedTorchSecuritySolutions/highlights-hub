@@ -28,14 +28,15 @@ afterEach(() => {
 });
 
 describe("plugin wiring", () => {
-  it("registers three commands with sentence-case names and no default hotkeys", async () => {
+  it("registers four commands with sentence-case names and no default hotkeys", async () => {
     const p = await loadPlugin();
     const cmds = (p as unknown as { commands: { id: string; name: string; hotkeys?: unknown }[] }).commands;
-    expect(cmds.map((c) => c.id)).toEqual(["import-files", "import-folder", "resync"]);
+    expect(cmds.map((c) => c.id)).toEqual(["import-files", "import-folder", "resync", "adopt-kindle-plugin-notes"]);
     for (const c of cmds) {
       expect(c.hotkeys).toBeUndefined();
       expect(c.name[0]).toBe(c.name[0]!.toUpperCase());
-      expect(c.name.slice(1)).toBe(c.name.slice(1).toLowerCase()); // sentence case
+      // Sentence case; proper nouns (Kindle) keep their capital.
+      expect(c.name.slice(1).replace(/\bKindle\b/g, "kindle")).toBe(c.name.slice(1).toLowerCase());
       expect(c.name.toLowerCase()).not.toContain("highlights hub"); // Obsidian prefixes the plugin name
     }
   });
@@ -61,7 +62,7 @@ describe("import every fixture through the Vault API", () => {
     // kindletools-malformed.txt holds only broken blocks (no metadata line), so sniffing rejects it.
     expect(r.unsupported).toEqual(["Exports/kindle-clippings/kindletools-malformed.txt"]);
     expect(r.parsed).toBe(fixtureFiles().length - 1);
-    expect(r.formats.sort()).toEqual(["kindle-clippings", "kindle-html", "kindle-pdf", "kobo", "koreader-json", "koreader-lua"]);
+    expect(r.formats.sort()).toEqual(["kindle-clippings", "kindle-html", "kindle-pdf", "kobo", "koreader-json", "koreader-lua", "readwise-csv"]);
     expect(r.created.length).toBe(r.books);
     expect(r.books).toBeGreaterThan(10);
     expect(notes(app).every((n) => n.startsWith("Highlights/"))).toBe(true);

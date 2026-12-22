@@ -53,12 +53,12 @@ describe("dist/main.js", () => {
     const app = await appWithFixtures();
     const p = new PluginClass(app, { id: "highlights-hub" });
     await p.onload();
-    expect(p.commands.map((c) => c.id)).toEqual(["import-files", "import-folder", "resync"]);
+    expect(p.commands.map((c) => c.id)).toEqual(["import-files", "import-folder", "resync", "adopt-kindle-plugin-notes"]);
     const r = (await p.importFolder(app.vault.getFolderByPath("Exports")))!;
     expect(r.files).toBe(fixtureFiles().length);
     expect(r.parsed).toBe(fixtureFiles().length - 1); // kindletools-malformed.txt is not a recognisable export
     expect(r.failed).toEqual([]);
-    expect(r.formats.sort()).toEqual(["kindle-clippings", "kindle-html", "kindle-pdf", "kobo", "koreader-json", "koreader-lua"]);
+    expect(r.formats.sort()).toEqual(["kindle-clippings", "kindle-html", "kindle-pdf", "kobo", "koreader-json", "koreader-lua", "readwise-csv"]);
     expect(app.vault.getMarkdownFiles().length).toBe(r.books);
     const again = (await p.resync())!;
     expect(again.added).toBe(0);

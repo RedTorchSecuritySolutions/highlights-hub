@@ -178,6 +178,39 @@ export class Vault {
     return next;
   }
 
+  private readonly handlers = new Map<string, ((...args: unknown[]) => unknown)[]>();
+  on(name: string, cb: (...args: unknown[]) => unknown): { name: string } {
+    const list = this.handlers.get(name) ?? [];
+    list.push(cb);
+    this.handlers.set(name, list);
+    return { name };
+  }
+  trigger(name: string, ...args: unknown[]): void {
+    for (const cb of this.handlers.get(name) ?? []) cb(...args);
+  }
+  /** Move a file (not folders) and fire "rename" like Obsidian does. */
+  async rename(file: TAbstractFile, newPath: string): Promise<void> {
+    const oldPath = file.path;
+    const data = this.data.get(oldPath);
+    const parts = newPath.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      const p = parts.slice(0, i).join("/");
+      if (!this.items.has(p)) await this.createFolder(p);
+    }
+    file.parent!.children = file.parent!.children.filter((c) => c !== file);
+    this.items.delete(oldPath);
+    this.data.delete(oldPath);
+    this.attach(file, newPath);
+    if (data !== undefined) this.data.set(newPath, data);
+    if (file instanceof TFile) {
+      const dot = file.name.lastIndexOf(".");
+      file.basename = dot > 0 ? file.name.slice(0, dot) : file.name;
+      file.extension = dot > 0 ? file.name.slice(dot + 1) : "";
+    }
+    this.writes.push({ op: "rename", path: newPath });
+    this.trigger("rename", file, oldPath);
+  }
+
   /** Test helper: create parent folders as needed. */
   async seed(path: string, data: Data): Promise<TFile> {
     const parts = path.split("/");
