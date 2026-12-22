@@ -1,4 +1,55 @@
-# STATUS: Highlights Hub 1.0.0 (release candidate, not pushed)
+# STATUS: Highlights Hub 1.1.0 (local, not pushed); 1.0.1 is the released version
+
+## 1.1.0: switching from Readwise and the Kindle plugin (2026-12-22)
+
+Scope: the v1.1 brief (A) Readwise CSV importer in core, plugin and web; (B) "Adopt notes from the Kindle plugin". Local only: no push, no tag, no release, no listing change published.
+
+### Result
+
+- `npm test`: **200 tests, 200 passed, 0 failed** (19 files; was 152). New: core `readwise.test.ts` 15, core `adopt.test.ts` 15, plugin `adopt.test.ts` 9, hardening +3, detect +2, web +2; existing tests updated for the 4th command and 7th format.
+- `npm run typecheck`, `npm run build`: clean. `main.js` 584,189 B (was 567,679).
+- **Real Obsidian 1.15.1 smoke, switching: PASS** (`npm run smoke:switch`, evidence `docs/obsidian-smoke-switch.json`, screenshots `docs/screenshots/obsidian-adopt*.png`). Through the real command palette command: dry-run modal "Found 3 notes with 7 highlights", files byte-identical after the preview, "Adopt 3 notes" adds only marker lines (checked byte-for-byte on a 1.x note with user edits, a 1.x clippings note and a 2.x CRLF note), unrelated note untouched; second run "No new notes to adopt", 0 files changed; import of a Readwise CSV + My Clippings: the adopted note gets only the 1 new highlight inside its block, the user's trailing section stays after it; re-sync no-op; `fileManager.renameFile` of an adopted note is followed (settings saved) and the next re-sync updates it at the new path; Reading view hides all markers. Obsidian's metadata cache parses the 1.x `kindle-sync` frontmatter as an object (recorded). Network: only `app://obsidian.md/*`.
+- **Real Obsidian smoke, full fixture import: PASS** (`npm run smoke:obsidian`, `docs/obsidian-smoke.json`): 7 formats incl. `readwise-csv`, 31 notes, 69 highlights, re-sync no-op. The script's expectations were stale from before the HTML-marker switch (it expected `%%` and 3 commands); now: new notes HTML, a hand-converted `%%` note keeps `%%` on re-sync, 4 commands.
+- **Web zero-network check: PASS** (`docs/web-network-check.json`), Readwise CSVs included: 31 books from 22 of 23 files, 0 requests after load.
+- Mutation checks (each reverted): adopted entries in system `loc` instead of `adopted` -> 7 failures; Readwise in `loc` -> 2; no linked-note routing -> 2; no subtitle fallback -> 1.
+
+### What was built
+
+- **Readwise CSV** (`core/src/parsers/readwise-csv.ts`, `core/src/util/csv.ts`): RFC 4180 reader (quotes, `""`, embedded line breaks, CRLF/LF/CR, BOM; linear, 20k rows < 5 s). Columns matched by header name (11-column and old 10-column exports; extra columns such as `URL` ignored). `detectFormat` -> `readwise-csv` from the header row only.
+  - Location Type: `location` -> `location` (hash anchor = Kindle's); `page` -> `page`; `order` / `offset` / `time_offset` -> ordering + hash anchor only (`order 12`); `none` / empty -> no position. Books are sorted by position when every row has one, else kept in export order.
+  - Note, Color, Tags (highlight; `#tag` via new `{{tags}}`), Document tags (frontmatter `tags`), Highlighted at (UTC -> naive local, like KOReader JSON). Standalone note rows kept; empty rows warned.
+- **Kindle plugin adoption** (`core/src/adopt/kindle-plugin.ts`, `core/src/util/yaml.ts`, plugin `src/adopt.ts`, `AdoptPreviewModal`): detection by 1.x `kindle-sync:` (bookId/title/author/asin/lastAnnotatedDate/bookImageUrl/highlightsCount) or 2.x flat `kindle-*` properties, read from hadynz/obsidian-kindle-plugin @2639ea1f (2.3.1; templates unchanged since 1.9.2). Default template parsed exactly, including the plugin's quirk of putting `^ref-<id>` on the FIRST line of a multi-line highlight; `edited` detection via the plugin's fletcher16 ids. Adoption inserts only marker lines; idempotent; `vault.process` re-checks each note at write time; nothing created/renamed/deleted. Non-default templates are skipped with a line-numbered reason.
+  - Imports find adopted notes through `settings.linkedNotes` (book alias key -> path, guarded by the note's `hh-book` marker), kept current on vault `rename` events.
+- **Book matching without subtitle** (plugin): when no note exists under the full title, an existing note for `shortTitle(title)` + same author in the output folder is used (Readwise and the Kindle plugin drop subtitles).
+- Version 1.1.0 everywhere (packages, core pins, `VERSION`, manifest, `versions.json` `1.1.0: 1.5.7`, CHANGELOG `1.1.0 - unreleased`).
+
+### Decisions taken in this build (owner may override)
+
+1. **Dedupe systems.** Readwise rows are system `readwise`, adopted entries `adopted`. Reason: Readwise drops subtitles and Kindle plugin titles can differ from My Clippings, so hashes often differ; as separate systems the existing exact-text cross-source rule still skips them. Cost: identical text at two places of one book, one from Readwise/adopted and one from Kindle, keeps only the first (same trade-off as every cross-source pair).
+2. **Adopted highlights are wrapped verbatim**, not re-rendered: block references (`^ref-…`) and in-place edits survive; new highlights appended later use Highlights Hub's template, so an adopted note mixes two styles.
+3. **Default highlight template** gains `{{#tags}}`; a stored template equal to the 1.0 default is upgraded on load (1.0 saved the template into `data.json` on any folder import, so without the upgrade most users would never see tags).
+4. **Readwise Markdown export: not supported** (user-customisable layout); README points to the CSV.
+5. **Listing description** (`manifest.json` + `docs/launch/obsidian-releases-entry.json`, 236 chars) now names Readwise CSV and Kindle Highlights plugin notes. Takes effect only when 1.1.0 is released; revert both files to keep the 1.0.1 text.
+6. **Command name** "Adopt notes from the Kindle plugin" (as briefed). The sentence-case test now allows the proper noun "Kindle".
+
+### Untested / UNVERIFIED
+
+- No real Readwise CSV (see `fixtures/SOURCES.md`: line endings, quoting, BOM, highlight `Tags` separator, whether `offset`/`time_offset`/`none` appear). Column names and value formats are from two real rows quoted publicly plus the API docs.
+- No real Kindle plugin vault. Fixtures are generated by the plugin's own templates/extensions/hash/gray-matter, but not by the plugin running against Amazon; Amazon-scraped whitespace and notes edited by Obsidian's property editor (flow-style YAML) are unverified. The plugin falls back to Obsidian's metadata cache when its own YAML reader finds no Kindle frontmatter.
+- Kindle plugin notes made with customised templates are skipped, not adopted.
+- Moves made outside Obsidian (file manager, sync tools) fire no rename event: the link goes stale and the next import starts a normal note in the output folder (tested).
+- Same-run ordering: if one import contains both a subtitled and a short-title spelling of a book and no note exists yet, two notes are created.
+- Obsidian mobile, Windows, macOS: still not run.
+
+### Left
+
+- Gates (Eric): push, tag `1.1.0` (release.yml publishes directly), so the listing picks up the new description.
+- Optional: real Readwise export sample from a user; real Kindle plugin vault sample.
+
+---
+
+## Earlier status (1.0.0 release candidate, 2026-12-13)
+
 
 Date: 2026-12-13. Scope: plan days 1-11 of `~/workspace/product/shortlist.md`, the product owner's decisions, the marker-syntax decision, the 1.0.0 bump, release tooling and the launch kit. Local only: no remote, no push, no account, no release, no post.
 
@@ -115,10 +166,10 @@ Core parsers for Kindle My Clippings, Kindle notebook HTML, Kindle notebook PDF,
 ```
 manifest.json, versions.json                 Obsidian release metadata (repo root)
 .github/workflows/{ci,release,pages}.yml    CI, tag release (draft), Pages (disabled)
-packages/core/src/{model,normalize,hash,detect,combine}.ts, parsers/, render/, util/, host/sqljs.ts
-packages/obsidian-plugin/src/{main,importer,runtime,settings,ui}.ts   test/{obsidian-mock,plugin,bundle,markers}.ts
+packages/core/src/{model,normalize,hash,detect,combine}.ts, parsers/ (incl. readwise-csv), adopt/kindle-plugin.ts, render/, util/ (incl. csv, yaml), host/sqljs.ts
+packages/obsidian-plugin/src/{main,importer,adopt,runtime,settings,ui}.ts   test/{obsidian-mock,plugin,bundle,markers,adopt}.ts
 packages/web/{index.html,vite.config.ts}, src/{main,convert,runtime}.ts, scripts/check-no-network.mjs
-scripts/{sql-wasm-module,esbuild-shared,no-network-shim,obsidian-smoke,make-*}.mjs
-docs/{obsidian-submission-checklist.md, obsidian-smoke.json, web-network-check.json, screenshots/, launch/}
+scripts/{sql-wasm-module,esbuild-shared,no-network-shim,obsidian-smoke,obsidian-smoke-switch,make-*}.mjs, make-kindle-plugin-fixtures.cjs
+docs/{obsidian-submission-checklist.md, obsidian-smoke.json, obsidian-smoke-switch.json, web-network-check.json, screenshots/, launch/}
 fixtures/ + fixtures/SOURCES.md
 ```

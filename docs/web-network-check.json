@@ -1,10 +1,10 @@
 {
-  "origin": "http://127.0.0.1:38635",
+  "origin": "http://127.0.0.1:41555",
   "chrome": "HeadlessChrome/151.0.7922.34",
   "beforeLoad": [
-    "GET http://127.0.0.1:38635/",
-    "GET http://127.0.0.1:38635/assets/index-DyF5gbkm.js",
-    "GET http://127.0.0.1:38635/assets/index-rBpFa2ca.css"
+    "GET http://127.0.0.1:41555/",
+    "GET http://127.0.0.1:41555/assets/index-Dhrg9KH3.js",
+    "GET http://127.0.0.1:41555/assets/index-rBpFa2ca.css"
   ],
   "afterLoad": [],
   "cspViolations": [
@@ -24,8 +24,8 @@
     ]
   },
   "ui": {
-    "status": "25 books, 57 highlights from 20 of 21 files.",
-    "books": 25,
+    "status": "31 books, 69 highlights from 22 of 23 files.",
+    "books": 31,
     "betaVisible": true,
     "problems": [
       "kindletools-malformed.txt: Not a supported highlights export."
@@ -34,7 +34,7 @@
     "zip": [
       {
         "name": "highlights.zip",
-        "bytes": 15647,
+        "bytes": 18752,
         "magicPK": true
       }
     ]
@@ -61,7 +61,9 @@
     "koreader/kindleclip-sample-koreader-export.json",
     "koreader/synthetic-2024-metadata.epub.lua",
     "koreader/synthetic-legacy-metadata.pdf.lua",
-    "koreader/synthetic-single-export.json"
+    "koreader/synthetic-single-export.json",
+    "readwise/synthetic-readwise-export-10-columns.csv",
+    "readwise/synthetic-readwise-export.csv"
   ],
   "pass": true
 }

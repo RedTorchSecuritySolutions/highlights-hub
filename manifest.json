@@ -1,9 +1,9 @@
 {
   "id": "highlights-hub",
   "name": "Highlights Hub",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "minAppVersion": "1.5.7",
-  "description": "Import Kindle highlights (My Clippings.txt, notebook HTML and PDF), Kobo and KOReader highlights into one Markdown note per book. Re-imports add only new highlights and keep your edits. Offline, no account or Readwise subscription needed.",
+  "description": "Import Kindle (My Clippings.txt, notebook HTML and PDF), Kobo, KOReader and Readwise CSV highlights into one Markdown note per book. Adopts Kindle Highlights plugin notes. Re-imports add only new highlights and keep your edits. Offline.",
   "author": "Reese",
   "isDesktopOnly": false
 }

@@ -11,8 +11,8 @@
  * <vault>/Exports, start Obsidian, enable the plugin, run importFolder + resync through
  * the plugin instance, record network requests made during the import, open the
  * settings tab and take screenshots. Also checks marker syntax: every new note uses
- * Obsidian %% markers, a note converted to HTML-comment markers (web converter / 0.x
- * output) keeps them on re-sync. Records which marker lines Live Preview displays
+ * HTML-comment markers, and a note converted by hand to Obsidian %% markers keeps
+ * them on re-sync. Records which marker lines Live Preview displays
  * (observation only: Obsidian shows comments of both syntaxes, dimmed, in Editing view).
  * Prints a JSON summary; exit 0 = pass.
  */
@@ -36,6 +36,7 @@ mkdirSync(join(VAULT, ".obsidian/plugins/highlights-hub"), { recursive: true });
 cpSync(join(ROOT, "packages/obsidian-plugin/dist"), join(VAULT, ".obsidian/plugins/highlights-hub"), { recursive: true });
 cpSync(join(ROOT, "fixtures"), join(VAULT, "Exports"), { recursive: true });
 rmSync(join(VAULT, "Exports/SOURCES.md"));
+rmSync(join(VAULT, "Exports/kindle-plugin"), { recursive: true }); // notes, not exports (covered by obsidian-smoke-switch.mjs)
 writeFileSync(join(VAULT, ".obsidian/community-plugins.json"), JSON.stringify(["highlights-hub"]));
 writeFileSync(join(VAULT, ".obsidian/app.json"), JSON.stringify({ promptDelete: false }));
 writeFileSync(join(HOME, ".config/obsidian/obsidian.json"), JSON.stringify({ vaults: { hhsmoke0000000001: { path: VAULT, ts: Date.now(), open: true } }, updateDisabled: true }));
@@ -120,22 +121,30 @@ try {
       const s = syntaxOf(await window.app.vault.read(f));
       counts[s] = (counts[s] ?? 0) + 1;
     }
-    // Simulate a note made by the web converter (or plugin 0.x): HTML markers, last highlight missing.
+    // A note in the other marker syntax (hand-converted, or made by an older version), last highlight missing:
+    // re-sync must restore it and keep that note's syntax.
     const p = window.app.plugins.plugins["highlights-hub"];
+    const written = Object.keys(counts).length === 1 ? Object.keys(counts)[0] : "mixed";
+    const toOther =
+      written === "html"
+        ? (t) => t.replace(/<!-- ((?:highlights-hub|hh|hh-book|hh-limit):[^\n]*?) -->/g, "%% $1 %%")
+        : (t) => t.replace(/%% ((?:highlights-hub|hh|hh-book|hh-limit):[^\n]*?) %%/g, "<!-- $1 -->");
+    const entryRe = written === "html" ? /%% hh:/g : /<!-- hh:/g;
+    const endMarker = written === "html" ? "%% highlights-hub:end %%" : "<!-- highlights-hub:end -->";
     let legacy = null;
     for (const f of notes) {
       if (f.basename.startsWith("Pride and Prejudice")) continue;
       const t = await window.app.vault.read(f);
-      if ((t.match(/%% hh:/g) ?? []).length < 2) continue;
-      const html = t.replace(/%% ((?:highlights-hub|hh|hh-book|hh-limit):[^\n]*?) %%/g, "<!-- $1 -->");
-      const lastEntry = html.lastIndexOf("<!-- hh:");
-      const end = html.indexOf("<!-- highlights-hub:end -->");
-      const trimmed = html.slice(0, lastEntry) + html.slice(end);
+      const other = toOther(t);
+      if ((other.match(entryRe) ?? []).length < 2) continue;
+      const lastEntry = other.lastIndexOf(written === "html" ? "%% hh:" : "<!-- hh:");
+      const end = other.indexOf(endMarker);
+      const trimmed = other.slice(0, lastEntry) + other.slice(end);
       await window.app.vault.modify(f, trimmed);
       const r = await p.resync();
       const after = await window.app.vault.read(f);
       const r2 = await p.resync();
-      legacy = { path: f.path, before: syntaxOf(trimmed), added: r.added, updated: r.updated, after: syntaxOf(after), restoredEntries: (after.match(/<!-- hh:/g) ?? []).length === (html.match(/<!-- hh:/g) ?? []).length, secondResyncAdded: r2.added, secondResyncUpdated: r2.updated.length };
+      legacy = { path: f.path, written, before: syntaxOf(trimmed), added: r.added, updated: r.updated, after: syntaxOf(after), restoredEntries: (after.match(entryRe) ?? []).length === (other.match(entryRe) ?? []).length, secondResyncAdded: r2.added, secondResyncUpdated: r2.updated.length };
       break;
     }
     return { syntaxCounts: counts, legacy };
@@ -221,15 +230,15 @@ try {
 
   result.pass =
     result.enable.loaded &&
-    result.enable.commands.length === 3 &&
+    result.enable.commands.length === 4 &&
     result.import.failed.length === 0 &&
     result.import.formats.includes("kindle-pdf") &&
     result.import.formats.includes("kobo") &&
     result.resync.added === 0 &&
     result.resync.updated === 0 &&
-    JSON.stringify(Object.keys(result.markers.syntaxCounts)) === JSON.stringify(["obsidian"]) &&
-    result.markers.legacy?.before === "html" &&
-    result.markers.legacy.after === "html" &&
+    JSON.stringify(Object.keys(result.markers.syntaxCounts)) === JSON.stringify(["html"]) &&
+    result.markers.legacy?.before === "obsidian" &&
+    result.markers.legacy.after === "obsidian" &&
     result.markers.legacy.added >= 1 &&
     result.markers.legacy.restoredEntries &&
     result.markers.legacy.secondResyncAdded === 0 &&

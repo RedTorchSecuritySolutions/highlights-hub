@@ -1,0 +1,141 @@
+{
+  "obsidianDir": "<repo>/.cache/obsidian/obsidian-1.15.1-arm64",
+  "pass": true,
+  "appVersion": "1.15.1",
+  "enable": {
+    "loaded": true,
+    "version": "1.1.0",
+    "commands": [
+      "highlights-hub:import-files",
+      "highlights-hub:import-folder",
+      "highlights-hub:resync",
+      "highlights-hub:adopt-kindle-plugin-notes"
+    ]
+  },
+  "metadataCacheFrontmatter": {
+    "kindle-sync": {
+      "bookId": "884",
+      "title": "Moby Dick; Or, The Whale",
+      "author": "Herman Melville",
+      "asin": "B000FC0YNS",
+      "lastAnnotatedDate": "2023-03-14",
+      "bookImageUrl": "https://m.media-amazon.com/images/I/B000FC0YNS._SX1024.jpg",
+      "highlightsCount": 3
+    },
+    "rating": 5
+  },
+  "preview": {
+    "title": "Adopt notes from the Kindle plugin",
+    "text": "Found 3 notes with 7 highlights from the Kindle plugin.\n\nAdopting adds hidden marker lines around each note's highlights. Later imports from My Clippings.txt or a notebook export then add only new highlights to these notes. Nothing else in the notes changes, and nothing is deleted.\n\n1 highlight was edited after syncing; it is kept as you wrote it.\n\nAfterwards, turn off syncing in the Kindle plugin so it does not rewrite these notes.\n\nWill be adopted\nKindle/Austen-Pride and Prejudice.md: 2 highlights\nKindle/Melville-Moby Dick.md: 3 highlights\nKindle/Nested/Shelley-Frankenstein.md: 2 highlights\nAdopt 3 notes\nCancel",
+    "buttons": [
+      "Adopt 3 notes",
+      "Cancel"
+    ]
+  },
+  "unchangedAfterPreview": {
+    "Kindle/Melville-Moby Dick.md": true,
+    "Kindle/Austen-Pride and Prejudice.md": true,
+    "Kindle/Nested/Shelley-Frankenstein.md": true
+  },
+  "confirm": {
+    "clicked": true,
+    "modalClosed": true,
+    "notices": [
+      "Kindle plugin notes adopted: 3 notes, 7 highlights."
+    ],
+    "linkedNotes": {
+      "84369427725bb858": "Kindle/Austen-Pride and Prejudice.md",
+      "196779b0e3ffe583": "Kindle/Melville-Moby Dick.md",
+      "0fb170a84a5de044": "Kindle/Nested/Shelley-Frankenstein.md",
+      "80ce9e36654c1994": "Kindle/Nested/Shelley-Frankenstein.md"
+    }
+  },
+  "adopted": {
+    "Kindle/Melville-Moby Dick.md": {
+      "hasBlock": true,
+      "onlyMarkersAdded": true,
+      "hashMarkers": 3
+    },
+    "Kindle/Austen-Pride and Prejudice.md": {
+      "hasBlock": true,
+      "onlyMarkersAdded": true,
+      "hashMarkers": 2
+    },
+    "Kindle/Nested/Shelley-Frankenstein.md": {
+      "hasBlock": true,
+      "onlyMarkersAdded": true,
+      "hashMarkers": 2
+    },
+    "Notes.md": {
+      "untouched": true
+    }
+  },
+  "secondRun": {
+    "text": "No new notes to adopt. 3 notes were adopted before; imports keep updating them.\n\nAlready adopted\nKindle/Austen-Pride and Prejudice.md\nKindle/Melville-Moby Dick.md\nKindle/Nested/Shelley-Frankenstein.md\nClose",
+    "buttons": [
+      "Close"
+    ],
+    "filesChanged": 0
+  },
+  "import": {
+    "formats": [
+      "kindle-clippings",
+      "readwise-csv"
+    ],
+    "books": 9,
+    "added": 13,
+    "skipped": 2,
+    "created": [
+      "Highlights/Moby Dick - Herman Melville.md",
+      "Highlights/Frankenstein - Mary Wollstonecraft Shelley.md",
+      "Highlights/Why Plain Text Lasts - Reese.md",
+      "Highlights/Read Later Article - Example Author.md",
+      "Highlights/Tweets From Example Person - @example.md",
+      "Highlights/Notes on Remembering (Podcast) - Example Host.md",
+      "Highlights/Les Misérables - Victor Hugo.md"
+    ],
+    "updated": [
+      "Kindle/Melville-Moby Dick.md"
+    ],
+    "unchanged": [
+      "Kindle/Austen-Pride and Prejudice.md"
+    ],
+    "failed": [],
+    "mobyNewInsideBlock": true,
+    "mobyMapLineCount": 1,
+    "mobyUserSectionAfterBlock": true
+  },
+  "resync": {
+    "added": 0,
+    "created": 0,
+    "updated": 0
+  },
+  "rename": {
+    "followed": true,
+    "stale": false,
+    "updated": [
+      "Books/Pride and Prejudice.md"
+    ],
+    "created": [],
+    "savedLinks": true
+  },
+  "reading": {
+    "markersVisible": false,
+    "hasNewHighlight": true,
+    "hasBlockRefText": true
+  },
+  "requests": [
+    "GET app://obsidian.md/public/external-link.svg",
+    "GET app://obsidian.md/lib/prism.min.js"
+  ],
+  "consoleErrorsSample": [
+    "2026-12-22 09:09:32 Loaded main app package <repo>/.cache/obsidian/obsidian-1.15.1-arm64/resources/obsidian.asar",
+    "Ignored: Error: ENOENT: no such file or directory, open '<repo>/.cache/obsidian-smoke-switch/home/.config/obsidian/hhswitch00000001.json'"
+  ],
+  "screenshots": [
+    "<repo>/.cache/obsidian-smoke-switch/1-adopt-preview.png",
+    "<repo>/.cache/obsidian-smoke-switch/2-adopt-second-run.png",
+    "<repo>/.cache/obsidian-smoke-switch/3-adopted-note-reading.png",
+    "<repo>/.cache/obsidian-smoke-switch/4-adopted-note-live-preview.png"
+  ]
+}

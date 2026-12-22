@@ -2,6 +2,24 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/). Nothing has been released or published yet.
 
+## [1.1.0] - unreleased
+
+Switching from Readwise or the Kindle Highlights plugin.
+
+### Added
+- **Readwise CSV import** (plugin and web converter). The "Export all highlights" CSV from readwise.io/export is detected from its header and grouped into one note per book, article, tweet thread or podcast. Columns are read by name (11-column and older 10-column exports).
+  - Location Type `location` keeps the Kindle location (same hash anchor as the Kindle parsers); `page` keeps the page; `order`, `offset` and `time_offset` only order the highlights and anchor their hashes.
+  - Notes, colours and highlight tags are kept (tags render as `#tag` under the highlight via the new `{{tags}}` template variable); "Document tags" are added to the note's frontmatter `tags`.
+  - "Highlighted at" (UTC) becomes naive local time on the importing device.
+  - Readwise highlights form their own dedupe system, so a later Kindle import of the same book skips identical text even when Readwise shortened the title.
+- **"Adopt notes from the Kindle plugin"** command. Finds notes written by hadynz/obsidian-kindle-plugin (1.x `kindle-sync:` frontmatter and 2.x `kindle-*` properties) in their default highlight template, shows a dry-run preview (N notes, M highlights, skipped notes with reasons), and on confirmation inserts Highlights Hub marker lines around their highlights. Nothing else in the note changes (frontmatter, metadata, block references `^ref-…`, your own text) and nothing is deleted. Running it again changes nothing.
+  - Later imports (My Clippings, notebook HTML/PDF, Readwise) update adopted notes in place, wherever they live in the vault, and add only new highlights. Renamed or moved notes are followed.
+- A new note is not started for a book whose existing note uses the title without its subtitle (e.g. a Readwise note "Atomic Habits" and a Kindle import "Atomic Habits: An Easy & Proven Way…"); the existing note is updated.
+- `.csv` files are accepted by the file picker, folder import and web converter.
+
+### Changed
+- Default highlight template gains `{{#tags}}…{{/tags}}` (renders only when a highlight has tags). A stored template equal to the 1.0 default is upgraded automatically; customised templates are left alone.
+
 ## [1.0.1] - 2026-12-14
 
 - Listing: clearer description (My Clippings.txt, notebook HTML/PDF, Kobo, KOReader; no account or Readwise subscription needed).
