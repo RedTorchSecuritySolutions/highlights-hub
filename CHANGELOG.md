@@ -2,7 +2,7 @@
 
 All notable changes. Versions follow [Semantic Versioning](https://semver.org/). Nothing has been released or published yet.
 
-## [1.1.0] - unreleased
+## [1.1.0] - 2026-12-22
 
 Switching from Readwise or the Kindle Highlights plugin.
 

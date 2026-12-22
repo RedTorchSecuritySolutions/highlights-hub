@@ -82,9 +82,9 @@ Settings: output folder, file name pattern (`{{title}}`, `{{author}}`, `{{author
 
 The plugin uses only Obsidian's Vault API (no Node `fs`, `path` or `child_process`), so it runs on mobile (`isDesktopOnly: false`). pdf.js comes from Obsidian itself (`loadPdfJs()`); the sql.js WebAssembly is inlined in `main.js`.
 
-## Switching from another tool
+## Switching to Highlights Hub
 
-### From Readwise
+### Coming from Readwise
 
 Export the CSV (see above) and import it, with the plugin or the web converter. You get one note per book, article, tweet thread or podcast:
 
@@ -93,7 +93,7 @@ Export the CSV (see above) and import it, with the plugin or the web converter. 
 - "Highlighted at" is in UTC; it is converted to your device's time zone.
 - After switching, import your Kindle exports as usual. Readwise drops book subtitles, so in the plugin a Kindle import of "Atomic Habits: An Easy & Proven Way…" goes into your existing "Atomic Habits" note instead of starting a new one, and highlights already there from Readwise are skipped (exact text match).
 
-### From the Kindle Highlights plugin
+### Coming from the Kindle plugin
 
 The Kindle Highlights plugin (hadynz/obsidian-kindle-plugin) syncs through an Amazon login. If that no longer works for you, run **Adopt notes from the Kindle plugin**:
 
