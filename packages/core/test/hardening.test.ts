@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import initSqlJs from "sql.js";
 import {
+  adoptKindlePluginNote,
   combineBooks,
   detectFormat,
   highlightHash,
@@ -15,12 +16,13 @@ import {
   parseKOReaderJson,
   parseKoboSqlite,
   parseLuaData,
+  parseReadwiseCsv,
   renderFileName,
   renderNote,
   toYamlFrontmatter,
   type BookHighlights,
 } from "../src/index.js";
-import { fixtureBytes } from "./helpers.js";
+import { fixtureBytes, fixtureText } from "./helpers.js";
 
 /** Deterministic PRNG (mulberry32) so fuzz failures are reproducible. */
 function rng(seed: number) {
@@ -121,6 +123,7 @@ describe("malformed input (seeded fuzzing)", () => {
     "koreader/synthetic-2024-metadata.epub.lua",
     "koreader/synthetic-legacy-metadata.pdf.lua",
     "koreader/kindleclip-sample-koreader-export.json",
+    "readwise/synthetic-readwise-export.csv",
   ];
 
   function mutate(src: Uint8Array, rand: () => number): Uint8Array {
@@ -139,7 +142,7 @@ describe("malformed input (seeded fuzzing)", () => {
     return new Uint8Array(b);
   }
 
-  it("400 mutated text exports: every parse resolves or throws an Error, quickly", async () => {
+  it("450 mutated text exports: every parse resolves or throws an Error, quickly", async () => {
     const rand = rng(20261213);
     let ok = 0;
     let rejected = 0;
@@ -161,7 +164,7 @@ describe("malformed input (seeded fuzzing)", () => {
         expect(elapsed(t0), `${f} #${i}`).toBeLessThan(2000);
       }
     }
-    expect(ok + rejected).toBe(400);
+    expect(ok + rejected).toBe(textFixtures.length * 50);
     expect(ok).toBeGreaterThan(100); // most mutations still parse something
   });
 
@@ -267,5 +270,56 @@ describe("duplicate books", () => {
     expect(books[0]!.highlights).toHaveLength(1);
     const note = renderNote(books[0] as BookHighlights);
     expect(note.match(/Once\./g)).toHaveLength(1);
+  });
+});
+
+describe("switching from Readwise and the Kindle plugin", () => {
+  it("parses a 20,000-row Readwise CSV (multi-line quoted fields) in under 5 s", () => {
+    const rows = ["Highlight,Book Title,Book Author,Amazon Book ID,Note,Color,Tags,Location Type,Location,Highlighted at,Document tags"];
+    for (let i = 0; i < 20_000; i++) {
+      rows.push(`"Passage ${i}, with ""quotes""\nand a second line.",Book ${i % 200},Author ${i % 200},,${i % 7 ? "" : '"a note, with a comma"'},yellow,${i % 5 ? "" : '"t1,t2"'},location,${i},2020-01-01 00:00:00+00:00,doc`);
+    }
+    const t0 = performance.now();
+    const r = parseReadwiseCsv(rows.join("\r\n"));
+    expect(elapsed(t0)).toBeLessThan(5000);
+    expect(r.books).toHaveLength(200);
+    expect(r.books.reduce((n, b) => n + b.highlights.length, 0)).toBe(20_000);
+    expect(r.books[0]!.highlights[0]!.text).toBe('Passage 0, with "quotes"\nand a second line.');
+  });
+
+  it("adopts a 2,000-highlight Kindle plugin note quickly", () => {
+    const head = "---\nkindle-sync:\n  bookId: '1'\n  title: Big\n  author: A\n  highlightsCount: 2000\n---\n# Big\n## Metadata\n* Author: [[A]]\n\n## Highlights\n";
+    const body = Array.from({ length: 2000 }, (_, i) => `Text ${i}. — location: [${i}]() ^ref-${i}\n\n---`).join("\n");
+    const t0 = performance.now();
+    const r = adoptKindlePluginNote(head + body + "\n");
+    expect(elapsed(t0)).toBeLessThan(2000);
+    expect(r.highlights).toHaveLength(2000);
+  });
+
+  it("300 mutated Kindle plugin notes: adoption never throws and only ever inserts marker lines", () => {
+    const rand = rng(20261222);
+    const strip = (s: string) => s.replace(/^<!-- (highlights-hub:(start|end)|hh-book:[0-9a-f]{16}|hh:[0-9a-f]{16} t:[0-9a-f]{16} s:adopted) -->\r?\n/gm, "");
+    const notes = ["kindle-plugin/Melville-Moby Dick.md", "kindle-plugin/Austen-Pride and Prejudice.md", "kindle-plugin/Shelley-Frankenstein.md"].map(fixtureText);
+    const pieces = ["\n---\n", " ^ref-123", " — location: [5]()", "\n## Highlights\n", "kindle-sync:", "<!-- highlights-hub:start -->", "\r\n", "'", ">-\n  "];
+    let adopted = 0;
+    for (let i = 0; i < 300; i++) {
+      const base = notes[i % notes.length]!;
+      let s = base;
+      for (let k = 0, n = 1 + Math.floor(rand() * 4); k < n; k++) {
+        const at = Math.floor(rand() * s.length);
+        const op = Math.floor(rand() * 3);
+        if (op === 0) s = s.slice(0, at) + s.slice(at + Math.floor(rand() * 40));
+        else if (op === 1) s = s.slice(0, at) + pieces[Math.floor(rand() * pieces.length)] + s.slice(at);
+        else s = s.slice(0, at) + String.fromCharCode(Math.floor(rand() * 0x3000)) + s.slice(at);
+      }
+      const r = adoptKindlePluginNote(s);
+      if (r.status === "adoptable") {
+        adopted++;
+        // Only marker lines are added (plus a final line break when the note ended on the last "---").
+        expect(strip(r.content).replace(/\r?\n$/, ""), `#${i}`).toBe(s.replace(/\r?\n$/, ""));
+        expect(adoptKindlePluginNote(r.content).status, `#${i}`).toBe("already-adopted");
+      } else expect(r.content, `#${i}`).toBe(s);
+    }
+    expect(adopted).toBeGreaterThan(50);
   });
 });

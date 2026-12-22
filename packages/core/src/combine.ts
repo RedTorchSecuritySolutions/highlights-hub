@@ -11,7 +11,7 @@
  */
 import { fnv1a64 } from "./hash.js";
 import type { Book, BookHighlights, ClippingLimit, Highlight, LocationSystem, ParseResult, SourceKind } from "./model.js";
-import { normalizeAuthor, normalizeText } from "./normalize.js";
+import { normalizeAuthor, normalizeText, shortTitle } from "./normalize.js";
 
 export function locationSystem(h: Highlight, bookSource: SourceKind): LocationSystem {
   const src = h.origin ?? bookSource;
@@ -22,6 +22,8 @@ export function locationSystem(h: Highlight, bookSource: SourceKind): LocationSy
       return "chapter";
     case "kobo":
       return "kobo";
+    case "readwise":
+      return "readwise";
     default:
       return h.location ? "loc" : h.page ? "page" : "none";
   }
@@ -35,6 +37,18 @@ export function textKey(h: Highlight): string {
 /** 16-hex key of the normalised book identity (title + author, author order and "Last, First" insensitive). */
 export function bookKey(book: Pick<Book, "title" | "author">): string {
   return fnv1a64(`${normalizeText(book.title)}\u241F${normalizeAuthor(book.author)}`);
+}
+
+/**
+ * Keys a book can be matched on: its full key and, when the title has a subtitle,
+ * the key of the short title (same author). Used to find an existing note for a
+ * book whose title another source spells without the subtitle (Readwise, the
+ * Kindle plugin's file names).
+ */
+export function bookAliasKeys(book: Pick<Book, "title" | "author">): string[] {
+  const full = bookKey(book);
+  const short = bookKey({ title: shortTitle(book.title), author: book.author });
+  return short === full ? [full] : [full, short];
 }
 
 /** Tracks seen hashes and text keys (with their location systems) for one book. */
@@ -94,8 +108,11 @@ export function combineBooks(inputs: Array<ParseResult | BookHighlights[]>): Boo
       const key = bookKey(src.book);
       let entry = out.get(key);
       if (!entry) {
-        entry = { bh: { book: { ...src.book }, highlights: [] }, index: new DedupeIndex() };
+        entry = { bh: { book: { ...src.book, ...(src.book.tags ? { tags: [...src.book.tags] } : {}) }, highlights: [] }, index: new DedupeIndex() };
         out.set(key, entry);
+      } else if (src.book.tags?.length) {
+        const tags = (entry.bh.book.tags ??= []);
+        for (const t of src.book.tags) if (!tags.includes(t)) tags.push(t);
       }
       for (const h of src.highlights) {
         const tagged: Highlight = h.origin || src.book.source === entry.bh.book.source ? h : { ...h, origin: src.book.source };

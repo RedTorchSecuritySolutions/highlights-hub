@@ -67,3 +67,20 @@ export function displayAuthor(raw: string | undefined | null): string {
   if (!last || !first || NAME_SUFFIX.test(first)) return a;
   return `${first} ${last}`;
 }
+
+/**
+ * Title without its subtitle or parenthesised series/edition note:
+ * "Atomic Habits: An Easy & Proven Way…" -> "Atomic Habits", "Dune (Dune Chronicles, Book 1)" -> "Dune".
+ * Readwise drops subtitles and the Kindle plugin's file names do too, so book
+ * notes are also matched on this form. Returns the input when nothing is left.
+ */
+export function shortTitle(title: string): string {
+  const t = title
+    .replace(/\s*\([^)]*\)\s*/g, " ")
+    .replace(/\s*\[[^\]]*\]\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const colon = t.search(/\s*:\s/);
+  const short = (colon > 0 ? t.slice(0, colon) : t).trim();
+  return short || title.trim();
+}

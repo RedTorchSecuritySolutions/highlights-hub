@@ -28,3 +28,29 @@ export function highlightHash(book: { title: string; author: string }, text: str
   const key = [normalizeText(book.title), normalizeAuthor(book.author), normalizeText(text), normalizeLocation(anchor)].join("\u241F");
   return fnv1a64(key);
 }
+
+/**
+ * Fletcher-16 checksum of the UTF-8 bytes of `input`, as a decimal string. This is
+ * the highlight id hadynz/obsidian-kindle-plugin writes in its `^ref-<id>` block
+ * references (fletcher@0.0.3 over the lower-cased text); used only to tell whether
+ * a highlight was edited after that plugin synced it.
+ */
+export function fletcher16(input: string): string {
+  const buf = encoder.encode(input);
+  let sum1 = 0xff;
+  let sum2 = 0xff;
+  let i = 0;
+  let len = buf.length;
+  while (len) {
+    let tlen = len > 20 ? 20 : len;
+    len -= tlen;
+    do {
+      sum2 += sum1 += buf[i++]!;
+    } while (--tlen);
+    sum1 = (sum1 & 0xff) + (sum1 >> 8);
+    sum2 = (sum2 & 0xff) + (sum2 >> 8);
+  }
+  sum1 = (sum1 & 0xff) + (sum1 >> 8);
+  sum2 = (sum2 & 0xff) + (sum2 >> 8);
+  return String((sum2 << 8) | sum1);
+}

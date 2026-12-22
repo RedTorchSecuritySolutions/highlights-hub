@@ -1,0 +1,16 @@
+Highlight,Book Title,Book Author,Amazon Book ID,Note,Color,Tags,Location Type,Location,Highlighted at,Document tags
+Call me Ishmael.,Moby Dick,Herman Melville,B000FC0YNS,,yellow,,location,45,2023-03-14 19:02:11+00:00,classics
+There is a wisdom that is woe; but there is a woe that is madness.,Moby Dick,Herman Melville,B000FC0YNS,,yellow,,location,7712,2023-03-20 21:15:00+00:00,classics
+It is not down in any map; true places never are.,Moby Dick,Herman Melville,B000FC0YNS,Queequeg's island.,blue,favorite,location,1530,2023-03-15 08:30:00+00:00,"classics, sea stories"
+"Beware; for I am fearless, and therefore powerful.",Frankenstein,Mary Wollstonecraft Shelley,,"He says ""fearless"",
+not ""brave"".",pink,"concept,fear",page,212,2022-10-31 23:59:59+00:00,
+Nothing is so painful to the human mind as a great and sudden change.,Frankenstein,Mary Wollstonecraft Shelley,,,,,page,301,2022-11-01 00:10:00+00:00,
+"Plain text outlives the apps that write it.
+A file you can read in twenty years is worth more than a feature.",Why Plain Text Lasts,Reese,,,yellow,,order,1,2024-05-01 10:00:00,"pkm,plain text"
+Markers like <!-- this --> and %% that %% must stay visible text.,Why Plain Text Lasts,Reese,,,,,order,2,2024-05-01T10:05:00Z,pkm
+A saved article highlight with no position.,Read Later Article,Example Author,,,,,,0,2024-08-03 14:27:41+00:00,"nyc,politics"
+Write the note the day you read the book.,Tweets From Example Person,@example,,,,,order,3,2023-05-31T14:47:36.344000Z,
+Most of what we call memory is rehearsal.,Notes on Remembering (Podcast),Example Host,,,,,time_offset,754,2025-01-12 07:00:00+00:00,podcast
+,Frankenstein,Mary Wollstonecraft Shelley,,Reread the letters at the start.,,,page,5,2022-10-30 12:00:00+00:00,
+,Moby Dick,Herman Melville,B000FC0YNS,,,,location,10,2023-03-14 19:00:00+00:00,
+"Il y a des gens qui observent les règles de l'honneur comme on observe les étoiles, de très loin.",Les Misérables,Victor Hugo,,,orange,,location,98031,2021-06-21 18:45:00+02:00,français

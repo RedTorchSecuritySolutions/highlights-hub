@@ -130,7 +130,7 @@ export function toYamlFrontmatter(fields: Record<string, string | string[] | und
 export interface RenderOptions {
   /** Whole-note template. Must contain {{highlights}} (the managed block). Book vars: title, author, source, frontmatter. */
   noteTemplate?: string;
-  /** Per-highlight template. Vars: text, quote, note, location, page, color, date, day, chapter, hash, meta. */
+  /** Per-highlight template. Vars: text, quote, note, location, page, color, date, day, chapter, tags, hash, meta. */
   highlightTemplate?: string;
   /** Frontmatter fields (values are templates over the book vars), or false for none. */
   frontmatter?: FrontmatterSpec | false;
@@ -142,7 +142,9 @@ export interface RenderOptions {
 }
 
 export const DEFAULT_NOTE_TEMPLATE = "{{#frontmatter}}{{frontmatter}}\n{{/frontmatter}}# {{title}}\n\n{{#author}}by {{author}}\n\n{{/author}}{{highlights}}\n";
-export const DEFAULT_HIGHLIGHT_TEMPLATE = "{{quote}}{{#note}}\n\n**Note:** {{note}}{{/note}}{{#meta}}\n\n*{{meta}}*{{/meta}}";
+export const DEFAULT_HIGHLIGHT_TEMPLATE = "{{quote}}{{#note}}\n\n**Note:** {{note}}{{/note}}{{#tags}}\n\n{{tags}}{{/tags}}{{#meta}}\n\n*{{meta}}*{{/meta}}";
+/** Earlier default highlight templates. A stored template equal to one of these is upgraded to the current default. */
+export const LEGACY_DEFAULT_HIGHLIGHT_TEMPLATES: readonly string[] = ["{{quote}}{{#note}}\n\n**Note:** {{note}}{{/note}}{{#meta}}\n\n*{{meta}}*{{/meta}}"];
 export const DEFAULT_FRONTMATTER: FrontmatterSpec = { title: "{{title}}", author: "{{author}}", author_raw: "{{author_raw}}", source: "{{source}}", tags: ["books"] };
 
 /**
@@ -171,6 +173,7 @@ function highlightContext(h: Highlight): TemplateContext {
     date: h.date,
     day,
     chapter: neutralise(h.chapter),
+    tags: neutralise(h.tags?.map((t) => `#${t}`).join(" ")),
     hash: h.hash,
     meta: neutralise(meta),
   };
@@ -225,8 +228,10 @@ export function renderNote(bh: BookHighlights, opts: RenderOptions = {}): string
   if (!/\{\{\s*highlights\s*\}\}/.test(tpl)) throw new Error("noteTemplate must contain {{highlights}}");
   const ctx = bookContext(bh.book);
   const fmSpec = opts.frontmatter === false ? undefined : (opts.frontmatter ?? DEFAULT_FRONTMATTER);
+  // Book tags (Readwise document tags) are appended to a list-valued `tags` field.
+  const withBookTags = (k: string, list: string[]) => (k === "tags" && bh.book.tags ? [...list, ...bh.book.tags.filter((t) => !list.includes(t))] : list);
   const fm = fmSpec
-    ? toYamlFrontmatter(Object.fromEntries(Object.entries(fmSpec).map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => renderTemplate(x, ctx)) : renderTemplate(v, ctx)])))
+    ? toYamlFrontmatter(Object.fromEntries(Object.entries(fmSpec).map(([k, v]) => [k, Array.isArray(v) ? withBookTags(k, v.map((x) => renderTemplate(x, ctx))) : renderTemplate(v, ctx)])))
     : "";
   const hs = dedupeForNote(bh, new DedupeIndex());
   const syntax = opts.markerSyntax ?? "html";

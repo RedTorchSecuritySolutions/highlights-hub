@@ -1,11 +1,13 @@
 /** Where a set of highlights came from. */
-export type SourceKind = "kindle-clippings" | "kindle-html" | "kindle-pdf" | "kobo" | "koreader";
+export type SourceKind = "kindle-clippings" | "kindle-html" | "kindle-pdf" | "kobo" | "koreader" | "readwise";
 
 export interface Book {
   title: string;
   /** Author exactly as exported ("Austen, Jane"); "" when there is none. Display form: `displayAuthor()`. */
   author: string;
   source: SourceKind;
+  /** Book-level tags (Readwise "Document tags"), in Obsidian tag form without "#". Added to the frontmatter `tags` list. */
+  tags?: string[];
 }
 
 export interface Highlight {
@@ -22,6 +24,8 @@ export interface Highlight {
   date?: string;
   /** Chapter / section title when the export carries one (extension to the base model). */
   chapter?: string;
+  /** Highlight tags (Readwise "Tags"), in Obsidian tag form without "#". */
+  tags?: string[];
   /** Stable id: fnv1a64(normalised book + text + location anchor). See hash.ts. */
   hash: string;
   /**
@@ -35,7 +39,7 @@ export interface Highlight {
  * Location system a highlight is anchored in. Exact-text cross-source dedupe
  * (`combineBooks`, `mergeNote`) only applies between different systems.
  */
-export type LocationSystem = "loc" | "page" | "chapter" | "kobo" | "none";
+export type LocationSystem = "loc" | "page" | "chapter" | "kobo" | "readwise" | "adopted" | "none";
 
 /** Highlights Kindle refused to export because the publisher clipping limit was reached. */
 export interface ClippingLimit {

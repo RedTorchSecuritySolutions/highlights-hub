@@ -9,6 +9,8 @@ const cases: [string, string][] = [
   ["kobo/synthetic-KoboReader.sqlite", "kobo"],
   ["koreader/synthetic-2024-metadata.epub.lua", "koreader-lua"],
   ["koreader/kindleclip-sample-koreader-export.json", "koreader-json"],
+  ["readwise/synthetic-readwise-export.csv", "readwise-csv"],
+  ["readwise/synthetic-readwise-export-10-columns.csv", "readwise-csv"],
 ];
 
 describe("detectFormat / parseAny", () => {
