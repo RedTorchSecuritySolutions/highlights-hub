@@ -121,7 +121,7 @@
     "about:blank"
   ],
   "consoleErrorsSample": [
-    "2026-12-22 09:09:49 Loaded main app package <repo>/.cache/obsidian/obsidian-1.15.1-arm64/resources/obsidian.asar",
+    "2026-12-22 09:17:01 Loaded main app package <repo>/.cache/obsidian/obsidian-1.15.1-arm64/resources/obsidian.asar",
     "Ignored: Error: ENOENT: no such file or directory, open '<repo>/.cache/obsidian-smoke/home/.config/obsidian/hhsmoke0000000001.json'"
   ],
   "screenshots": [
